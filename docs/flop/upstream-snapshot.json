@@ -1,0 +1,188 @@
+{
+  "checkedAt": "2026-11-24T12:12:54Z",
+  "http": {
+    "chain": "200",
+    "limits": "200",
+    "flop_llms": "200",
+    "health": "200",
+    "models": "200",
+    "offer": "200",
+    "openapi": "200",
+    "faq": "200"
+  },
+  "contract": {
+    "chain": {
+      "network": "devnet",
+      "ss58Format": 42,
+      "decimals": 18,
+      "genesisHash": "0x99c172c095340ace980631f9123544c6bebd4839f3437e463533422d8be2d631",
+      "rpc": "wss://rpc.devnet.flop.network"
+    },
+    "openapi": {
+      "version": "2.0.0",
+      "paths": [
+        "/chat/completions",
+        "/completions",
+        "/connect/grants",
+        "/connect/grants/recover",
+        "/connect/grants/{grantId}",
+        "/connect/options",
+        "/connect/preflight",
+        "/enroll/wallet",
+        "/enroll/wallet/challenge",
+        "/enroll/wallet/offer",
+        "/keys/ephemeral",
+        "/keys/me",
+        "/keys/me/receipts",
+        "/keys/me/receipts/{request_id}",
+        "/messages",
+        "/models",
+        "/models/capabilities",
+        "/models/discover",
+        "/models/estimate",
+        "/models/{model_id}",
+        "/responses"
+      ]
+    },
+    "flopLlmsSha": "2510b43f730488d8",
+    "faqUpdated": "Last updated 2026-11-14"
+  },
+  "state": {
+    "health": {
+      "status": "ok",
+      "image": "0.1.460",
+      "deps": {
+        "backing_service": true,
+        "catalog": true,
+        "settlement": true,
+        "storage": true
+      }
+    },
+    "models": [
+      {
+        "id": "qwen/qwen2.5-0.5b-instruct",
+        "tools": false,
+        "miners": 32
+      },
+      {
+        "id": "qwen/qwen3-14b",
+        "tools": true,
+        "miners": 8
+      },
+      {
+        "id": "qwen/qwen3-coder-30b-a3b-instruct-fp8",
+        "tools": true,
+        "miners": 1
+      }
+    ],
+    "offer": {
+      "purpose": "hermes-tools-v1",
+      "model": "qwen/qwen3-14b",
+      "registry_model": "Qwen/Qwen3-14B"
+    },
+    "limits": {
+      "faucet": {
+        "status": "open",
+        "anonymous": {
+          "grantFlop": 25,
+          "addressCooldownSeconds": 86400
+        },
+        "linked": {
+          "baseFlop": 500,
+          "perGrantCapFlop": 2000,
+          "rolling7DayCapFlop": 2000,
+          "identityCooldownSeconds": 86400
+        },
+        "agent": {
+          "grantFlop": 2,
+          "cooldownSeconds": 86400,
+          "rolloverRequiresSpend": true
+        },
+        "perClient": {
+          "ipGrantsPerDay": 300,
+          "ipRangeGrantsPerDay": 10000,
+          "ipCooldownSeconds": 10
+        }
+      },
+      "sponsorMiner": "positions_full",
+      "stale": false
+    }
+  },
+  "issues": [
+    {
+      "number": 6,
+      "state": "OPEN",
+      "updatedAt": "2026-11-24T11:56:13Z"
+    },
+    {
+      "number": 787,
+      "state": "OPEN",
+      "updatedAt": "2026-11-24T11:47:41Z"
+    },
+    {
+      "number": 786,
+      "state": "OPEN",
+      "updatedAt": "2026-11-24T11:47:20Z"
+    },
+    {
+      "number": 782,
+      "state": "OPEN",
+      "updatedAt": "2026-11-24T11:42:16Z"
+    },
+    {
+      "number": 709,
+      "state": "OPEN",
+      "updatedAt": "2026-11-24T11:18:27Z"
+    },
+    {
+      "number": 773,
+      "state": "OPEN",
+      "updatedAt": "2026-11-24T11:03:12Z"
+    },
+    {
+      "number": 771,
+      "state": "OPEN",
+      "updatedAt": "2026-11-24T10:56:22Z"
+    },
+    {
+      "number": 692,
+      "state": "OPEN",
+      "updatedAt": "2026-11-24T10:30:04Z"
+    },
+    {
+      "number": 752,
+      "state": "OPEN",
+      "updatedAt": "2026-11-24T09:55:47Z"
+    },
+    {
+      "number": 746,
+      "state": "OPEN",
+      "updatedAt": "2026-11-24T09:08:37Z"
+    },
+    {
+      "number": 734,
+      "state": "OPEN",
+      "updatedAt": "2026-11-24T09:08:18Z"
+    },
+    {
+      "number": 359,
+      "state": "CLOSED",
+      "updatedAt": "2026-11-24T08:59:45Z"
+    },
+    {
+      "number": 702,
+      "state": "OPEN",
+      "updatedAt": "2026-11-24T08:29:26Z"
+    },
+    {
+      "number": 737,
+      "state": "OPEN",
+      "updatedAt": "2026-11-24T08:28:05Z"
+    },
+    {
+      "number": 229,
+      "state": "OPEN",
+      "updatedAt": "2026-11-24T08:13:13Z"
+    }
+  ]
+}

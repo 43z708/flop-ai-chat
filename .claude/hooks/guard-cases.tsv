@@ -1,0 +1,72 @@
+# expect	command
+allow	./node_modules/.bin/astro build
+allow	./scripts/verify.sh --fast
+allow	curl -s https://example.com/r?format=json
+allow	git status
+deny	rm -rf /
+deny	rm -rf ~
+deny	cat .env
+deny	grep TOKEN .dev.vars
+deny	wrangler secret list
+deny	git push --force origin main
+ask	npx wrangler pages deploy dist
+ask	npx --no-install wrangler deploy
+ask	npx wrangler rollback
+ask	npx wrangler versions upload
+ask	npx wrangler versions deploy
+ask	npx wrangler preview
+ask	npx wrangler triggers deploy
+ask	npx wrangler secret bulk vars.json
+ask	npx wrangler versions secret put KEY
+ask	npx wrangler deploy --dry-run
+allow	npx wrangler deployments list
+allow	npx --no-install wrangler --version
+ask	git push origin main
+ask	gh pr create --fill
+ask	curl -X POST https://example.com/r -d '{}'
+ask	curl --json '{"address":"5x"}' https://faucet.devnet.flop.network/fund
+ask	./scripts/live-check.sh
+ask	bash scripts/live-check.sh --lang ja
+allow	./scripts/ui-check.sh
+ask	bash scripts/live-check*.sh
+ask	LIVE_CHECK_APPROVED=1 ./scripts/live-check.sh --mode simple
+ask	cd scripts && ./live-check.sh
+ask	gh pr checkout 123
+ask	gh pr checkout https://github.com/example/repo/pull/5
+ask	gh co 12
+ask	git fetch origin pull/123/head:pr-123
+ask	git fetch origin refs/pull/123/head
+ask	git pull origin pull/7/merge
+ask	cd /tmp && git fetch upstream pull/9/head && git checkout FETCH_HEAD
+allow	gh pr view 123
+allow	gh pr diff 123
+allow	git fetch origin main
+deny	git push --force-with-lease origin main
+deny	git push origin +main
+deny	git push origin +HEAD:main
+deny	git -C /tmp/x push --force origin main
+deny	git -c core.x=y push -f origin main
+ask	git -C /tmp/x push origin main
+ask	git -C "/tmp/my dir" push origin main
+ask	git -c http.extraheader=x push origin main
+ask	git --no-pager push origin main
+allow	git -C /tmp/x status
+allow	git -c core.x=y log
+ask	gh api repos/example/repo/issues -f title=x
+ask	gh api repos/example/repo/issues -F body=@file
+ask	gh api repos/example/repo/issues --field title=x
+ask	gh api repos/example/repo/issues --raw-field title=x
+ask	gh api repos/example/repo/issues --input body.json
+ask	gh api -fname=x repos/example/repo
+allow	gh api repos/example/repo/issues --jq '.[].number'
+allow	gh api repos/example/repo/pulls
+ask	curl -d'{"a":1}' https://example.com/x
+ask	curl -d@body.json https://example.com/x
+ask	curl --data-raw x https://example.com/x
+ask	curl --data-binary @f https://example.com/x
+ask	curl -T file https://example.com/x
+ask	curl --upload-file file https://example.com/x
+ask	curl -F a=b https://example.com/x
+ask	curl -Fa=b https://example.com/x
+ask	curl -F'a=@f' https://example.com/x
+allow	curl -sS -m 20 -o out.txt https://example.com/x

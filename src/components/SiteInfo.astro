@@ -1,0 +1,55 @@
+---
+// What the footer says about the site: the brand line with the unofficial tag, who made it, the key policy, links, the
+// commit, where data goes and the copyright. Shared by the footer (guide page) and the menu at the bottom left of the
+// chat (AGENTS.md Critical rule 7: the unofficial wording stays wherever the footer's content goes).
+import { localePath, t, type Locale } from '../i18n/ui';
+import { REPO_URL, SITE_NAME, commitInfo } from '../lib/site';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const commit = commitInfo();
+---
+
+<p class="site-footer__brand">
+  <svg class="site-footer__mark" viewBox="0 0 32 32" width="20" height="20" aria-hidden="true" focusable="false">
+    <path
+      fill="currentColor"
+      d="M6 6h20v17h-20zM15 22h8v8zM10 2h2.4v4.5h-2.4zM14.8 2h2.4v4.5h-2.4zM19.6 2h2.4v4.5h-2.4zM2 9.5h4.5v2.4h-4.5zM2 14.5h4.5v2.4h-4.5zM25.5 9.5h4.5v2.4h-4.5zM25.5 14.5h4.5v2.4h-4.5zM25.5 19.5h4.5v2.4h-4.5zM10.5 11v2.5h11v-2.5zM10.5 15.6v2.5h6.5v-2.5z"
+    ></path>
+  </svg>
+  <span class="site-footer__name">{SITE_NAME}</span>
+  <span>{t(locale, 'brand.tag')}</span>
+</p>
+<p class="site-footer__lead">{t(locale, 'footer.credit')}</p>
+<p class="site-footer__key">{t(locale, 'footer.keyline')}</p>
+<ul class="site-footer__links">
+  <li>
+    <a href={localePath(locale, '/guide') + '#about'}>{t(locale, 'footer.about')}</a>
+  </li>
+  <li>
+    <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
+      {t(locale, 'footer.source')}
+    </a>
+  </li>
+  <li>
+    <span>
+      {t(locale, 'footer.commit')}:{' '}
+      {commit.url ? (
+        <a href={commit.url} target="_blank" rel="noopener noreferrer">
+          {commit.short}
+        </a>
+      ) : (
+        <span>{commit.short}</span>
+      )}
+    </span>
+  </li>
+</ul>
+<details class="site-footer__dest">
+  <summary>{t(locale, 'footer.dest')}</summary>
+  <p>{t(locale, 'footer.privacy')}</p>
+  <p>{t(locale, 'footer.dest.site')}</p>
+  <p>{t(locale, 'footer.dest.search')}</p>
+</details>
+<p class="site-footer__copy">© 2026 kiyocrypt</p>

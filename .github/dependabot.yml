@@ -1,0 +1,60 @@
+# Version updates only wait for a cooldown after a release, so a freshly published (possibly hijacked)
+# version is not proposed at once: patch 3 days, minor 7 days, major 14 days (npm supports
+# semver-*-days; checked in GitHub Docs, "Dependabot options reference", `cooldown`).
+# Security updates are NOT subject to `cooldown` (same page: "only available for version updates, not
+# security updates"), so they are proposed at once. They are turned on in the repository settings
+# (docs/maintainers/repo-settings.md). Their limit (10 open PRs) is separate from open-pull-requests-limit.
+#
+# `daily` so that a 3-day patch cooldown is honoured within about a day instead of up to a week.
+# PRs stay few: patch updates are grouped into one PR per kind (shipped vs dev tooling), minor and
+# major updates get one PR each, at most 5 version-update PRs are open at once.
+#
+# No auto-merge, on purpose: it needs a workflow with write permission, which this repository avoids.
+# A person reads the diff (including package-lock.json) and merges. See CONTRIBUTING.md.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: daily
+    open-pull-requests-limit: 5
+    # PR titles in Conventional Commits form (`build(deps): bump ...`, `build(deps-dev): ...`) so that
+    # the pr-title check does not have to exempt the bot (commit-message in the options reference).
+    commit-message:
+      prefix: build
+      include: scope
+    cooldown:
+      # default-days covers updates that are not classified as semver (for example a pre-release).
+      default-days: 7
+      semver-patch-days: 3
+      semver-minor-days: 7
+      semver-major-days: 14
+    groups:
+      # Shipped dependencies and dev tooling are reviewed differently, so they are not mixed.
+      npm-patch-production:
+        dependency-type: production
+        update-types:
+          - patch
+      npm-patch-development:
+        dependency-type: development
+        update-types:
+          - patch
+    ignore:
+      # TypeScript 7 cannot be installed yet: @astrojs/check and typescript-eslint declare peer ranges that
+      # stop at 6.x, so Dependabot's update run fails ("Error while updating peer dependency", 2026-11-22).
+      # Remove this entry once both accept 7.x; minor and patch updates of 6.x are still proposed.
+      - dependency-name: typescript
+        update-types:
+          - version-update:semver-major
+  - package-ecosystem: github-actions
+    directory: /
+    # Actions change rarely and only default-days is supported for this ecosystem, so weekly is enough.
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: build
+      include: scope
+    cooldown:
+      # github-actions does not support semver-*-days (only default-days): one value for all levels.
+      default-days: 7

@@ -1,0 +1,131 @@
+# Runs the full static verification on PRs (to main) and on pushes to main.
+# Deployment is done by Cloudflare Workers Builds (Git integration), so no secrets are used here.
+# This check protects the author from their own mistakes. A pull_request workflow runs with the PR's own definition, so it cannot stop a malicious PR (human review does).
+# For that reason pull_request_target, workflow_run and issue_comment are not used.
+# Actions are pinned by commit SHA (the version is in the comment).
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Everything but E2E
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # verify.sh uses it for git diff --check against origin/main (skipped when there is no history)
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      # Before installing dependencies, check that every source is registry.npmjs.org and has an integrity hash
+      - run: node scripts/check-lockfile.mjs
+      - run: npm ci --ignore-scripts
+      - run: ./scripts/verify.sh --fast
+
+  # All of E2E, in four parts that run at once (one part took most of the time when it ran alone)
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+      # Before installing dependencies, check that every source is registry.npmjs.org and has an integrity hash
+      - run: node scripts/check-lockfile.mjs
+      - run: npm ci --ignore-scripts
+      # E2E uses the Google Chrome installed on the runner (verify.sh sets PW_CHANNEL=chrome)
+      - run: ./scripts/verify.sh "--e2e=${{ matrix.shard }}/4"
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-results-${{ matrix.shard }}
+          path: test-results/
+          retention-days: 7
+
+  # The one required check: passes only when every job above succeeded (a skipped or cancelled one does not count)
+  verify:
+    needs: [checks, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - env:
+          CHECKS: ${{ needs.checks.result }}
+          E2E: ${{ needs.e2e.result }}
+        run: |
+          echo "checks=$CHECKS e2e=$E2E"
+          [ "$CHECKS" = success ] && [ "$E2E" = success ]
+
+  # Pushes to main only. Builds dist/ from the same inputs as the Cloudflare Workers Builds build (Node version, npm ci --ignore-scripts, npm run build, SITE_URL, commit identifier)
+  # and creates a manifest listing the SHA-256 of every file. This job has read permission only.
+  manifest:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - run: node scripts/check-lockfile.mjs
+      - run: npm ci --ignore-scripts
+      - name: Build (same inputs as Cloudflare Workers Builds)
+        env:
+          SITE_URL: https://flop.kiyo-tech.com
+          WORKERS_CI_COMMIT_SHA: ${{ github.sha }}
+        run: npm run build
+      - name: Create manifest
+        run: node scripts/dist-manifest.mjs dist > dist-manifest.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-manifest
+          path: dist-manifest.txt
+          if-no-files-found: error
+          retention-days: 90
+
+  # Attaches an attestation (provenance proof) to the manifest. Only this job has write permission for id-token and attestations.
+  # It runs no repository code (it only downloads the manifest and passes it on).
+  # GitHub refuses attestations for user-owned private repositories, so the job runs only once the repository is public
+  # (until launch, main has the manifest but no attestation).
+  attest:
+    needs: manifest
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist-manifest
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist-manifest.txt

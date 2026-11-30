@@ -1,0 +1,609 @@
+/*
+ * Look shared by all pages. Policy, roles and non-goals are in docs/design.md (the values in this file are authoritative).
+ * The concept is a "test bench": a warm near-black (dark) or warm paper (light) workbench with a single burnt orange. Orange marks "what can be operated, and the current step", and fills the credit meter. The banner and notices are achromatic-warm.
+ */
+:root {
+  /* Surfaces: ground (workbench) -> surface (panel) -> recessed surface. Warm neutrals */
+  --paper: #f4efea;
+  --surface: #fcfaf7;
+  --sand: #e9e1d9;
+  --field: #ffffff;
+  /* Rules (decorative dividers) and the borders of controls (non-text contrast 3:1 or more) */
+  --line: #d3c8bd;
+  --line-strong: #7a6b60;
+  /* Text */
+  --ink: #1d1612;
+  --muted: #5c4f46;
+  /* Burnt orange (what can be operated, the current step, the credit meter's fill). Used on surfaces only; text on it is --on-accent */
+  --accent: #c4461f;
+  --accent-hover: #a93a18;
+  --on-accent: #ffffff;
+  /* Tinted ground of the selected choice and the current step */
+  --accent-soft: #faece4;
+  /* Deeper recess: plates, the step rail */
+  --sand-strong: #ddd2c7;
+  /* Second neutral (umber): the direct-payment plate and the disclosure edge */
+  --umber: #5a3a2a;
+  --on-umber: #fcfaf7;
+  /* The readout bar above the chat is dark in both themes (an instrument panel); chat.css maps the tokens inside it */
+  --panel: #2a211c;
+  --on-panel: #f3ece7;
+  --panel-muted: #b8a99d;
+  --panel-line: #4a3d35;
+  /* Soft grounds for done and failed */
+  --ok-soft: #e4efe7;
+  --error-soft: #f7e3ec;
+  /* Primary button */
+  --btn-bg: var(--accent);
+  --btn-hover: var(--accent-hover);
+  --btn-text: var(--on-accent);
+  --btn-border: transparent;
+  /* Test banner (achromatic; slightly darker than the ground) and the reversed tag */
+  --band-bg: #e4dbd2;
+  --band-stripe: #9a8b7f;
+  --plate-bg: var(--ink);
+  --plate-text: var(--surface);
+  /* Focus ring: inside is a gap in the ground color, outside is orange */
+  --focus-in: var(--paper);
+  --link: var(--ink);
+  /* Error: crimson shifted toward magenta (hue ~328), clearly apart from the orange accent (hue ~14). Always with a symbol and text */
+  --error: #a30d5c;
+  --ok: #1f6a47;
+  /* Code blocks */
+  --ink-deep: #1d1612;
+  --on-deep: #f3ece7;
+
+  --sans: 'Inter Variable', 'Noto Sans JP Variable', 'Hiragino Sans', 'Yu Gothic', sans-serif;
+  /* Monospace for labels (plates), numbers, addresses, miner ids, secret keys and code. System stack; digits are tabular */
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Noto Sans JP Variable', monospace;
+
+  /* Six font sizes: meta, UI, body, and three heading levels. Three weights: 400 / 600 / 800 */
+  --t-meta: 0.8125rem;
+  --t-ui: 0.9375rem;
+  --t-body: 1.0625rem;
+  --t-h3: 1.3125rem;
+  --t-h2: 1.6875rem;
+  --t-h1: 2.375rem;
+  --w-regular: 400;
+  --w-strong: 600;
+  --w-heavy: 800;
+
+  /* Spacing scale (4px steps). Padding, margin and gap use these; 3px optical nudges are marked where they stay */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --scrim: rgba(10, 14, 17, 0.55);
+
+  --r-s: 2px;
+  --r-m: 3px;
+  --r-l: 4px;
+  --wrap: 1120px;
+  --measure: 40rem;
+  color-scheme: light;
+}
+/* Japanese characters look larger, so headings are one step smaller and line spacing is wider */
+:root:lang(ja) {
+  --t-h1: 2rem;
+  --t-h2: 1.5rem;
+  --t-h3: 1.1875rem;
+  --measure: 41rem;
+}
+/* Dark: follows the OS setting (auto) or is chosen in the header (public/theme.js sets <html data-theme>). Warm near-black */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --paper: #14110f;
+    --surface: #1b1714;
+    --sand: #26201c;
+    --field: #0e0c0a;
+    --line: #2e2621;
+    --line-strong: #8a7a6d;
+    --ink: #f3ece7;
+    --muted: #a89a90;
+    --accent: #e9643f;
+    --accent-hover: #f07a58;
+    --on-accent: #1c0a04;
+    --accent-soft: #3a2117;
+    --sand-strong: #352c26;
+    --umber: #c79a7a;
+    --on-umber: #1b1714;
+    --panel: #0f0c0a;
+    --on-panel: #f3ece7;
+    --panel-muted: #a89a90;
+    --panel-line: #3a2f29;
+    --ok-soft: #1a2a21;
+    --error-soft: #341827;
+    --band-bg: #0c0a09;
+    --band-stripe: #4a3e37;
+    --error: #ff7fbb;
+    --ok: #6fcf97;
+    --ink-deep: #0e0c0a;
+    --on-deep: #f3ece7;
+    --scrim: rgba(0, 0, 0, 0.7);
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --paper: #14110f;
+  --surface: #1b1714;
+  --sand: #26201c;
+  --field: #0e0c0a;
+  --line: #2e2621;
+  --line-strong: #8a7a6d;
+  --ink: #f3ece7;
+  --muted: #a89a90;
+  --accent: #e9643f;
+  --accent-hover: #f07a58;
+  --on-accent: #1c0a04;
+  --accent-soft: #3a2117;
+  --sand-strong: #352c26;
+  --umber: #c79a7a;
+  --on-umber: #1b1714;
+  --panel: #0f0c0a;
+  --on-panel: #f3ece7;
+  --panel-muted: #a89a90;
+  --panel-line: #3a2f29;
+  --ok-soft: #1a2a21;
+  --error-soft: #341827;
+  --band-bg: #0c0a09;
+  --band-stripe: #4a3e37;
+  --error: #ff7fbb;
+  --ok: #6fcf97;
+  --ink-deep: #0e0c0a;
+  --on-deep: #f3ece7;
+  --scrim: rgba(0, 0, 0, 0.7);
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html,
+body { overflow-x: clip; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: var(--t-body);
+  font-weight: var(--w-regular);
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  text-size-adjust: 100%;
+}
+html:lang(ja) body { line-height: 1.85; }
+h1, h2, h3 { margin: 0; font-weight: var(--w-strong); line-height: 1.3; text-wrap: balance; }
+h1 { font-weight: var(--w-heavy); }
+html:lang(en) :is(h1, h2) { letter-spacing: -0.01em; line-height: 1.2; }
+html:lang(en) h3 { letter-spacing: 0; }
+/* Japanese headings wrap at phrase boundaries (supporting browsers only) */
+html:lang(ja) :is(h1, h2, h3) { word-break: auto-phrase; line-height: 1.4; }
+p { margin: 0; }
+html:lang(ja) :is(p, li, dd, dt, summary, label) { word-break: auto-phrase; overflow-wrap: anywhere; }
+/* Links are marked by underline, not color (not close to the ground's blue or cyan). The underline thickens on hover */
+a { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+a:hover { text-decoration-thickness: 2px; }
+img { display: block; }
+/* Numbers (balance, counts, time, token counts) align their digits */
+.num, .budget, .setup-step, .msg__meta, .site-footer__links { font-variant-numeric: tabular-nums; }
+/* Monospace (system stack) for plates, step numbers, balances, addresses and miner ids */
+.testbar__net, .budget__net, .budget__value strong, .budget__unit, .setup-step__n, .login__steps b, .guide__steps li::before,
+.account__addr, .account__chip code, .msg__from, .msg__from-miner { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+
+.wrap { width: 100%; max-width: var(--wrap); margin-inline: auto; padding-inline: max(24px, env(safe-area-inset-left)) max(24px, env(safe-area-inset-right)); }
+[hidden] { display: none !important; }
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 16px; top: 16px; z-index: 30; background: var(--surface); padding: var(--s-3) var(--s-4); border: 1px solid var(--ink); border-radius: var(--r-s); }
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--focus-in);
+  border-radius: var(--r-s);
+}
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 var(--s-6);
+  border: 1.5px solid var(--btn-border);
+  border-radius: var(--r-m);
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  font: inherit;
+  font-size: var(--t-ui);
+  font-weight: var(--w-strong);
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.12s, transform 0.08s;
+}
+.btn:hover:not(:disabled) { background: var(--btn-hover); color: var(--btn-text); }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+/* Pressed state for the other controls (the fill steps one shade past hover) */
+.theme-toggle:active, .lang:active, .login__x:active, .account__chip:active, .btn--quiet:active:not(:disabled), .pay-method:active:not(:disabled), .mode:active:not(:disabled), .chat__thread:active { background: var(--line); }
+.btn:disabled { cursor: not-allowed; }
+.btn:disabled:not(.btn--quiet) { background: var(--sand); color: var(--muted); border-color: var(--line-strong); border-style: dashed; }
+.btn--quiet:disabled { background: var(--sand); color: var(--muted); border-color: var(--line-strong); border-style: dashed; }
+.btn--quiet { background: transparent; color: var(--ink); border: 1px solid var(--line-strong); }
+.btn--quiet:hover:not(:disabled) { background: var(--sand); color: var(--ink); }
+.btn--small { min-height: 44px; padding: 0 16px; }
+/* Actions inside text that do not look like buttons */
+.link-btn { padding: 0; border: 0; background: none; color: var(--link); font: inherit; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+.hint { color: var(--muted); font-size: var(--t-meta); }
+.status { color: var(--muted); font-size: var(--t-meta); min-height: 1.5em; }
+.warn, .error { color: var(--error); font-size: var(--t-ui); }
+.error:empty { display: none; }
+
+label { display: block; font-weight: var(--w-strong); font-size: var(--t-ui); margin-bottom: var(--s-2); }
+input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--s-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-m);
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+  /* iOS Safari zooms the screen on focus when input text is under 16px. Zoom is not disabled; the font is made 16px or more to prevent it */
+  font-size: max(16px, var(--t-body));
+}
+/* A real ring (outline), not only a border colour */
+input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* The secret key input. With type="password", the browser asks to save it as a password and it can enter synced managers.
+      Use type="text" and mask only the display (-webkit-text-security. If unsupported, account.ts reverts to type="password"). docs/security-model.md */
+input.secret { -webkit-text-security: disc; font-family: var(--mono); }
+
+/* ---------- Test banner (one only, at the very top of the page. The boldest part of this site) ---------- */
+.testbar {
+  position: relative;
+  background: var(--band-bg);
+  border-bottom: 1px solid var(--line-strong);
+  color: var(--ink);
+  font-size: var(--t-meta);
+  line-height: 1.35;
+}
+/* Stripes like a construction or testing sign (achromatic). Placed only at both ends of the banner */
+.testbar::before,
+.testbar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 36px;
+  background: repeating-linear-gradient(-45deg, var(--band-stripe) 0 5px, transparent 5px 10px);
+}
+.testbar::before { left: 0; }
+.testbar::after { right: 0; }
+.testbar__inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px var(--s-3); min-height: 34px; padding-block: var(--s-2); }
+.testbar__state { font-weight: var(--w-heavy); letter-spacing: 0.02em; }
+.testbar__net { padding: 2px var(--s-2); border-radius: var(--r-s); background: var(--plate-bg); color: var(--plate-text); font-weight: var(--w-strong); }
+.testbar__note { font-weight: var(--w-strong); }
+.testbar__short { display: none; font-weight: var(--w-strong); }
+
+/* ---------- Header ---------- */
+.site-header { border-bottom: 1px solid var(--line-strong); background: var(--paper); }
+.site-header__inner { display: flex; align-items: center; gap: 16px; min-height: 64px; }
+/* The site's own mark and a text wordmark, built with weight and letter spacing. The unofficial tag is in the footer brand line and the test band, not here (docs/design.md, 2026-11-22) */
+.brand { display: flex; align-items: center; gap: var(--s-3); min-height: 44px; color: var(--ink); text-decoration: none; line-height: 1.15; grid-area: brand; }
+.brand:hover { text-decoration: none; }
+.brand__mark { flex: none; width: 28px; height: 28px; color: var(--accent); }
+.brand__name { font-weight: var(--w-heavy); font-size: var(--t-body); letter-spacing: -0.01em; white-space: nowrap; }
+html:lang(ja) .brand__name { letter-spacing: 0; }
+
+/* Page switch (Chat / Guide). The current page is shown by weight and underline */
+.site-nav { display: flex; align-items: stretch; gap: 4px; margin-right: auto; margin-left: 24px; align-self: stretch; grid-area: nav; }
+.site-nav a {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--s-4);
+  color: var(--muted);
+  font-size: var(--t-ui);
+  font-weight: var(--w-regular);
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+}
+.site-nav a:hover { color: var(--ink); border-bottom-color: var(--line-strong); }
+.site-nav a[aria-current='page'] { color: var(--ink); font-weight: var(--w-strong); border-bottom-color: var(--ink); }
+.site-tools { display: flex; align-items: center; gap: var(--s-2); grid-area: tools; }
+.site-nav a, .lang, .account__chip { white-space: nowrap; }
+.lang { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; color: var(--ink); font-size: var(--t-ui); text-decoration: none; }
+.lang:hover { background: var(--sand); color: var(--ink); text-decoration: none; }
+
+/* Theme switch (auto -> light -> dark). The result of pressing is visible in the icon's fill */
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-m);
+  background: none;
+  color: var(--ink);
+  cursor: pointer;
+}
+.theme-toggle:hover { background: var(--sand); }
+.theme-toggle__icon { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; }
+.theme-toggle[data-mode='system'] .theme-toggle__icon, .theme-toggle:not([data-mode]) .theme-toggle__icon { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+.theme-toggle[data-mode='light'] .theme-toggle__icon { background: none; }
+.theme-toggle[data-mode='dark'] .theme-toggle__icon { background: currentColor; }
+
+/* ---------- Account (header) ---------- */
+.account { position: relative; grid-area: account; }
+.account__menu > summary { list-style: none; cursor: pointer; }
+.account__menu > summary::-webkit-details-marker { display: none; }
+.account__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 44px;
+  padding: 0 var(--s-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-m);
+  background: var(--surface);
+  font-size: var(--t-ui);
+  font-variant-numeric: tabular-nums;
+}
+.account__chip:hover { background: var(--sand); }
+.account__menu[open] > .account__chip { border-color: var(--ink); }
+.account__chip code { font-family: var(--mono); font-size: var(--t-meta); }
+/* Mark for logged in */
+.account__dot { width: 10px; height: 10px; border-radius: 2px; background: var(--ink); }
+.account__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 20;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  max-width: calc(100dvw - 32px);
+  display: grid;
+  gap: var(--s-2);
+  padding: var(--s-5);
+  background: var(--surface);
+  border: 1px solid var(--ink);
+  border-radius: var(--r-l);
+  font-size: var(--t-ui);
+}
+.account__k { font-weight: var(--w-strong); color: var(--muted); font-size: var(--t-meta); margin-top: 8px; }
+.account__addr { font-family: var(--mono); font-size: var(--t-meta); overflow-wrap: anywhere; }
+.account__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--s-3); padding-top: var(--s-4); border-top: 1px solid var(--line); }
+.account__balance { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+
+/* ---------- Dialog (shared: every modal on the site; src/scripts/dialog.ts) ---------- */
+.dlg {
+  width: 520px;
+  max-width: calc(100% - 32px);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  /* When the content is long (phone landscape, keyboard, enlarged text), scroll inside the dialog. The background does not move */
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 28px;
+  border: 1px solid var(--ink);
+  border-radius: var(--r-l);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--t-ui);
+  line-height: 1.7;
+}
+html:lang(ja) .dlg { line-height: 1.8; }
+/* When the keyboard shrinks the visible area (viewport.ts), align to the top of the visible area and fit within its height */
+html[data-kb] .dlg { top: calc(var(--vvt, 0px) + 16px); bottom: auto; margin-block: 0; max-height: calc(var(--vvh) - 32px); }
+.dlg::backdrop { background: var(--scrim); }
+.dlg__head { display: flex; align-items: start; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.dlg__head h2 { font-size: var(--t-h3); }
+.dlg__x { flex: none; width: 44px; height: 44px; margin: -8px -12px 0 0; border: 0; border-radius: var(--r-m); background: none; color: var(--ink); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.dlg__x:hover { background: var(--sand); }
+.dlg__head h2 { flex: 1; min-width: 0; }
+.dlg__head h2:focus { outline: none; }
+/* Back to the previous view (views of one dialog; dialogs are never stacked) */
+.dlg__back { flex: none; width: 44px; height: 44px; margin: -8px 0 0 -12px; border: 0; border-radius: var(--r-m); background: none; color: var(--ink); font-size: 1.25rem; line-height: 1; cursor: pointer; }
+.dlg__back:hover { background: var(--sand); }
+.dlg__back[hidden] { display: none; }
+/* Phones: a bottom sheet, its content scrolling inside */
+@media (max-width: 600px) {
+  .dlg:not(html[data-kb] .dlg) {
+    inset: auto 0 0 0;
+    width: 100%;
+    max-width: 100%;
+    max-height: 90dvh;
+    margin: 0;
+    padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: var(--r-l) var(--r-l) 0 0;
+  }
+}
+/* Menu rows of a dialog (ways in, wallets, accounts): hairlines between rows, the name first, one plain line under it */
+.login__rows { display: grid; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.login__rows > li { border-bottom: 1px solid var(--line); }
+.login__rows > li[hidden] { display: none; }
+.login__row { display: grid; gap: 2px; width: 100%; min-height: 56px; padding: var(--s-3) var(--s-3) var(--s-3) var(--s-4); border: 0; border-left: 4px solid transparent; background: none; color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
+.login__row:hover:not(:disabled) { background: var(--sand); }
+.login__row b { font-weight: var(--w-strong); }
+.login__row span { color: var(--muted); font-size: var(--t-meta); overflow-wrap: anywhere; }
+/* The way in this browser is most likely to use: the orange edge on the tinted ground, as a chosen option elsewhere */
+.login__row[data-primary] { border-left-color: var(--accent); background: var(--sand); }
+.login__row:disabled { cursor: not-allowed; color: var(--muted); }
+a.login__row { text-decoration: none; }
+/* Current position in the key-creation steps (save, then confirm). Shown only for the two ordered steps */
+.login__steps { display: flex; gap: 8px; margin: -4px 0 16px; padding: 0; list-style: none; font-size: var(--t-meta); color: var(--muted); }
+.login__steps li { display: flex; align-items: center; gap: 8px; }
+.login__steps li + li::before { content: ''; width: 20px; height: 1px; background: var(--line-strong); }
+.login__steps b { display: inline-grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--line-strong); border-radius: var(--r-s); font-weight: var(--w-strong); font-variant-numeric: tabular-nums; }
+.login__steps li[aria-current='step'] { color: var(--ink); font-weight: var(--w-strong); }
+.login__steps li[aria-current='step'] b { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.dlg [data-step] { display: grid; gap: var(--s-4); }
+.dlg [data-step][hidden] { display: none; }
+.login__options { display: grid; gap: var(--s-3); margin-top: 4px; }
+/* A promise from this site. The dark border on the left marks "the site is speaking" */
+.login__promise {
+  padding: var(--s-3) var(--s-4);
+  border-left: 4px solid var(--ink);
+  border-radius: 0 var(--r-s) var(--r-s) 0;
+  background: var(--sand);
+  font-size: var(--t-meta);
+  line-height: 1.7;
+}
+.login__key {
+  display: block;
+  padding: var(--s-4);
+  border: 2px solid var(--ink);
+  border-radius: var(--r-m);
+  background: var(--field);
+  font-family: var(--mono);
+  font-size: var(--t-ui);
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.login__rules { margin: 0; padding-left: 1.2em; display: grid; gap: var(--s-2); }
+/* Emphasize only the one irreversible point. The rest has the strength of advice */
+.login__rules .login__rule--key { font-weight: var(--w-strong); }
+.check { display: flex; gap: 12px; align-items: start; font-weight: var(--w-strong); font-size: var(--t-ui); cursor: pointer; }
+.check input { width: 22px; min-height: 22px; height: 22px; margin-top: 3px /* optical nudge: aligns the box with the first text line */; flex: none; accent-color: var(--ink); }
+.check:has(input:disabled) { opacity: 0.55; cursor: not-allowed; }
+
+/* ---------- Page (Guide) ---------- */
+.page { padding-block: 48px 80px; }
+.page-head { display: grid; gap: var(--s-4); max-width: var(--measure); padding-bottom: 8px; }
+.page-head h1 { font-size: var(--t-h1); }
+.page-head__lead { font-size: var(--t-h3); line-height: 1.55; font-weight: var(--w-regular); max-width: 34rem; }
+html:lang(ja) .page-head__lead { font-size: var(--t-body); line-height: 1.9; }
+
+/* Guide: table of contents on the left (follows the screen on wide screens), reading on the right */
+.guide__layout { display: grid; grid-template-columns: 220px minmax(0, var(--measure)); gap: 56px; margin-top: 40px; align-items: start; }
+.guide__toc { position: sticky; top: 24px; font-size: var(--t-ui); }
+.guide__toc h2 { font-size: var(--t-meta); color: var(--muted); font-weight: var(--w-strong); margin-bottom: 8px; }
+.guide__toc ul { margin: 0; padding: 0; list-style: none; display: grid; border-left: 1px solid var(--line-strong); }
+.guide__toc a { display: flex; align-items: center; min-height: 44px; padding: 0 0 0 var(--s-4); margin-left: -1px; border-left: 3px solid transparent; color: var(--muted); text-decoration: none; line-height: 1.45; }
+.guide__toc a:hover { color: var(--ink); border-left-color: var(--ink); text-decoration: none; }
+.guide__body { min-width: 0; }
+.guide__section { display: grid; gap: var(--s-4); padding-top: 32px; margin-bottom: 48px; border-top: 2px solid var(--ink); scroll-margin-top: 16px; }
+.guide__section:first-child { margin-top: 0; }
+.guide__section h2 { font-size: var(--t-h2); }
+.guide__section ul, .guide__section ol { margin: 0; padding-left: 1.3em; display: grid; gap: var(--s-3); }
+.guide__section ul li::marker { color: var(--muted); }
+/* Number only the steps that have an order */
+.guide__steps { list-style: none; padding: 0; counter-reset: step; }
+.guide__steps li { position: relative; padding-left: 44px; counter-increment: step; }
+.guide__steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0.15em;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--ink);
+  border-radius: var(--r-s);
+  font-size: var(--t-ui);
+  font-weight: var(--w-strong);
+  font-variant-numeric: tabular-nums;
+}
+.guide__faq { margin: 0; display: grid; }
+.guide__faq > div { padding-block: var(--s-5); border-top: 1px solid var(--line-strong); }
+.guide__faq > div:last-child { border-bottom: 1px solid var(--line-strong); }
+.guide__faq dt { font-weight: var(--w-strong); }
+.guide__faq dd { margin: var(--s-2) 0 0; }
+.guide__section .guide__links { list-style: none; padding: 0; gap: 0; border-top: 1px solid var(--line-strong); }
+.guide__links li { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 0 20px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: var(--t-ui); }
+.guide__links a { display: inline-flex; align-items: center; min-height: 44px; font-weight: var(--w-strong); overflow-wrap: anywhere; }
+/* "About this site": the author and standpoint. The site speaks about itself, so a dark border */
+.guide__about { display: grid; gap: var(--s-4); padding: var(--s-6) var(--s-6) var(--s-6) var(--s-8); border: 1px solid var(--line-strong); border-left: 6px solid var(--ink); border-radius: 0 var(--r-m) var(--r-m) 0; background: var(--surface); }
+.guide__section .guide__about-links { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); margin: 0; }
+.guide__about-links li { display: block; }
+.guide__net { font-size: var(--t-ui); color: var(--muted); }
+
+/* ---------- Footer ---------- */
+.site-footer { margin-top: 24px; padding-block: 32px 48px; border-top: 1px solid var(--line-strong); background: var(--sand); color: var(--ink); font-size: var(--t-ui); }
+.site-footer .wrap { display: grid; gap: var(--s-4); }
+/* Brand line: the mark, the name and the unofficial tag. The unofficial claim lives here and in the test band */
+.site-footer__brand { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); margin: 0; color: var(--muted); font-size: var(--t-ui); }
+.site-footer__mark { flex: none; width: 20px; height: 20px; color: var(--accent); }
+.site-footer__name { color: var(--ink); font-weight: var(--w-heavy); letter-spacing: -0.01em; }
+html:lang(ja) .site-footer__name { letter-spacing: 0; }
+.site-footer__lead { font-weight: var(--w-strong); max-width: var(--measure); }
+.site-footer__key { max-width: var(--measure); color: var(--muted); }
+.site-footer__links { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-6); margin: 0; padding: 0; list-style: none; }
+.site-footer__links li { display: flex; align-items: center; }
+.site-footer__links a { display: inline-flex; align-items: center; min-height: 44px; }
+.site-footer__dest { max-width: var(--measure); color: var(--muted); font-size: var(--t-meta); line-height: 1.7; }
+.site-footer__dest summary { cursor: pointer; width: fit-content; min-height: 44px; display: flex; align-items: center; color: var(--ink); font-size: var(--t-ui); text-decoration: underline; text-underline-offset: 0.2em; }
+.site-footer__dest[open] summary { margin-bottom: 8px; }
+.site-footer__dest p + p { margin-top: 8px; }
+.site-footer__copy { color: var(--muted); font-size: var(--t-meta); }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .guide__layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .guide__toc { position: static; }
+  .guide__toc ul { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-2); border-left: 0; }
+  .guide__toc a { padding: 0 var(--s-4); margin: 0; border: 1px solid var(--line-strong); border-radius: var(--r-s); color: var(--ink); }
+  .guide__toc a:hover { background: var(--sand); border-color: var(--ink); }
+}
+@media (max-width: 640px) {
+  .wrap { padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right)); }
+  .testbar::before, .testbar::after { width: 14px; }
+  .testbar__inner { justify-content: flex-start; padding-inline: var(--s-8); min-height: 30px; padding-block: var(--s-1); gap: 0 var(--s-3); }
+  .testbar__note, .testbar__off { display: none; }
+  .testbar__short { display: inline; }
+  /* Narrow screens use at most two rows: wordmark and account on row 1, page tabs plus language and theme on row 2 */
+  .site-header__inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'brand account' 'nav tools';
+    gap: 0 8px;
+    min-height: 0;
+    padding-top: 8px;
+  }
+  .brand { padding-block: 4px; }
+  .site-nav { margin: 0 0 0 -8px; }
+  .site-nav a { padding: 0 12px; min-height: 44px; }
+  .account { justify-self: end; align-self: center; }
+  .site-tools { justify-self: end; gap: 0; }
+  .login { padding: 20px; }
+  .guide__links li { grid-template-columns: 1fr; gap: 2px; }
+  .page { padding-block: 32px 56px; }
+  .page-head h1 { font-size: 1.875rem; }
+  html:lang(ja) .page-head h1 { font-size: 1.625rem; }
+  .guide__about { display: grid; gap: var(--s-4); padding: var(--s-5) var(--s-4) var(--s-5) var(--s-5); }
+}
+
+/* At extreme zoom (about 200% on a phone) the name must stay on one line, so the mark gives way first */
+@media (max-width: 260px) {
+  .brand__mark { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+.guide__section li a { overflow-wrap: anywhere; }
+
+/* ---------- Loading (chat/components/Loading.tsx; the same mark for every wait) ---------- */
+.spin { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 2px; background: var(--accent); vertical-align: middle; animation: spin-step 1s steps(4) infinite; }
+.spin[data-tone='ink'] { background: currentColor; }
+.loading { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--muted); font-size: var(--t-ui); }
+.loading--block { display: flex; justify-content: center; min-height: 40vh; }
+@keyframes spin-step { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .spin { animation: spin-pulse 1.6s ease-in-out infinite; }
+}
+@keyframes spin-pulse { 50% { opacity: 0.35; } }
+/* A status line that is waiting (the account menu's faucet) starts with the same mark */
+.status[data-busy]::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: var(--s-2); border-radius: 2px; background: var(--accent); vertical-align: -1px; animation: spin-step 1s steps(4) infinite; }

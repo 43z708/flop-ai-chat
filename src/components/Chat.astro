@@ -1,0 +1,132 @@
+---
+// Chat page body. Shared by en / ja. The page is an app screen (like other AI chat apps): a sidebar with the brand, the
+// chat history (drawn by React into #chat-side-root) and, at the bottom left, the network and unofficial line, the
+// account and a menu with the guide, language, theme and what the footer says (SiteInfo). The conversation scrolls; the
+// input stays at the bottom. On phones the sidebar is a drawer opened from a slim top bar.
+import '../styles/chat.css';
+import Account from './Account.astro';
+import SiteInfo from './SiteInfo.astro';
+import { clientStrings, localePath, t, type Locale } from '../i18n/ui';
+import { SITE_NAME } from '../lib/site';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const other: Locale = locale === 'en' ? 'ja' : 'en';
+const mark =
+  'M6 6h20v17h-20zM15 22h8v8zM10 2h2.4v4.5h-2.4zM14.8 2h2.4v4.5h-2.4zM19.6 2h2.4v4.5h-2.4zM2 9.5h4.5v2.4h-4.5zM2 14.5h4.5v2.4h-4.5zM25.5 9.5h4.5v2.4h-4.5zM25.5 14.5h4.5v2.4h-4.5zM25.5 19.5h4.5v2.4h-4.5zM10.5 11v2.5h11v-2.5zM10.5 15.6v2.5h6.5v-2.5z';
+---
+
+<div class="app" data-app>
+  <div class="app__top">
+    <button
+      class="app__drawer-btn"
+      type="button"
+      data-app-open
+      aria-controls="app-side"
+      aria-expanded="false"
+      aria-label={t(locale, 'app.openSide')}
+    >
+      <span class="app__burger" aria-hidden="true"></span>
+    </button>
+    <a class="brand" href={localePath(locale)} aria-label={t(locale, 'brand.label')}>
+      <svg class="brand__mark" viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false">
+        <path fill="currentColor" d={mark}></path>
+      </svg>
+      <span class="brand__name">{SITE_NAME}</span>
+    </a>
+    {/* Phones: the sidebar is a drawer, so the network and unofficial line stays on screen here (AGENTS.md Critical rule 7) */}
+    <p class="app__note app__note--top">
+      <span class="app__net">{t(locale, 'net.name')}</span>
+      <span>{t(locale, 'bench.unofficialShort')}</span>
+    </p>
+  </div>
+
+  <aside class="app__side" id="app-side" aria-label={t(locale, 'app.side')}>
+    <div class="app__side-head">
+      <a class="brand" href={localePath(locale)} aria-label={t(locale, 'brand.label')}>
+        <svg class="brand__mark" viewBox="0 0 32 32" width="24" height="24" aria-hidden="true" focusable="false">
+          <path fill="currentColor" d={mark}></path>
+        </svg>
+        <span class="brand__name">{SITE_NAME}</span>
+      </a>
+      <button class="app__drawer-close" type="button" data-app-close aria-label={t(locale, 'app.closeSide')}>
+        ×
+      </button>
+    </div>
+    <div class="app__side-body" id="chat-side-root"></div>
+    <div class="app__foot">
+      {/* Always on screen: the network and that the site is unofficial (AGENTS.md Critical rule 7) */}
+      <p class="app__note" data-el="unofficial">
+        <span class="app__net">{t(locale, 'net.name')}</span>
+        <span>{t(locale, 'bench.short')}</span>
+      </p>
+      <div class="app__menus">
+        <Account locale={locale} />
+        <details class="app-menu" data-app-menu>
+          <summary class="app-menu__btn" aria-label={t(locale, 'app.menu')} title={t(locale, 'app.menu')}>
+            <span class="app-menu__dots" aria-hidden="true"></span>
+          </summary>
+          <div class="app-menu__panel">
+            <ul class="app-menu__list">
+              <li>
+                <a href={localePath(locale, '/guide')}>{t(locale, 'nav.guide')}</a>
+              </li>
+              <li>
+                <a href={localePath(other, '/')} hreflang={other} lang={other}>
+                  {t(locale, 'nav.lang')}
+                </a>
+              </li>
+              <li>
+                <button
+                  class="app-menu__theme"
+                  type="button"
+                  data-theme-toggle
+                  data-label-system={t(locale, 'theme.system')}
+                  data-label-light={t(locale, 'theme.light')}
+                  data-label-dark={t(locale, 'theme.dark')}
+                  data-label-prefix={t(locale, 'theme.label')}
+                  aria-label={`${t(locale, 'theme.label')}: ${t(locale, 'theme.system')}`}
+                  title={`${t(locale, 'theme.label')}: ${t(locale, 'theme.system')}`}
+                >
+                  <span class="theme-toggle__icon" aria-hidden="true"></span>
+                  <span>{t(locale, 'theme.label')}</span>
+                </button>
+              </li>
+            </ul>
+            <div class="app-menu__info site-info">
+              <SiteInfo locale={locale} />
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+  </aside>
+  <div class="app__scrim" data-app-close aria-hidden="true"></div>
+
+  <main id="main" class="app__main">
+    <div
+      id="chat-root"
+      class="wrap chat-page"
+      data-locale={locale}
+      data-strings={JSON.stringify(clientStrings(locale))}
+    >
+      <noscript>
+        <p class="warn">{t(locale, 'chat.noscript')}</p>
+      </noscript>
+    </div>
+  </main>
+</div>
+
+<script>
+  // For React Fast Refresh in astro dev (Astro does not inject it because we use no islands). Empty in builds.
+  import '@vitejs/plugin-react/preamble';
+  import { mountChat } from '../chat/mount';
+  import { mountAppShell } from '../scripts/app-shell';
+  const app = document.querySelector<HTMLElement>('[data-app]');
+  const root = document.getElementById('chat-root');
+  if (!app || !root) throw new Error('chat: missing #chat-root');
+  mountAppShell(app);
+  mountChat(root);
+</script>

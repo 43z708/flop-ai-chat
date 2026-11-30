@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability (private)
+    url: https://github.com/43z708/flop-ai-chat/security/advisories/new
+    about: Do not open a public issue for a vulnerability. Use private vulnerability reporting.
+  - name: Need help with FLOP itself? This is not FLOP support
+    url: https://docs.flop.network/docs/official-links
+    about: This project is an unofficial client and is not FLOP Labs. For the network, faucet, gateway or tokens, use FLOP's official channels. Nobody here will ask for your secret key or offer support over DM.

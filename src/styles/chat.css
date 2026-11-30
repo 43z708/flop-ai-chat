@@ -1,0 +1,572 @@
+/*
+ * Chat screen (src/chat/components/). Tokens are in global.css; policy is in docs/design.md.
+ * Four voices are kept distinct: the user's own message (gray surface on the right), a third-party miner's answer (vertical line and tag on the left), tool results (small rows with a thin border), and site notices (dark border).
+ */
+.chat-page { padding-block: 24px 40px; }
+.chat-empty { min-height: 60vh; min-height: 60svh; }
+
+/* ---------- Before login ---------- */
+.chat-gate {
+  max-width: 1000px;
+  margin: 40px auto 24px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 40px 72px;
+  align-items: start;
+}
+.chat-gate__main { display: grid; gap: var(--s-6); }
+.chat-gate h1 { font-size: var(--t-h1); }
+.chat-gate__lead { font-size: var(--t-body); line-height: 1.65; max-width: 34rem; }
+html:lang(ja) .chat-gate__lead { font-size: var(--t-body); line-height: 1.9; max-width: 36rem; }
+/* The tagline is the catchphrase: a display line in the accent colour (large bold text, 3:1 or better on both grounds).
+ * The plain line under it carries the unofficial wording (AGENTS.md, Critical rule 7) */
+.chat-gate__tagline { font-size: var(--t-ui); line-height: 1.65; color: var(--muted); max-width: 36rem; }
+.chat-gate__tagline strong { display: block; margin-bottom: var(--s-1); font-size: var(--t-h2); line-height: 1.25; font-weight: var(--w-heavy); color: var(--accent); text-wrap: balance; }
+html:lang(en) .chat-gate__tagline strong { letter-spacing: -0.01em; }
+.chat-gate__cta { margin-top: 4px; }
+/* Current state of the FLOP side (upstream.ts). The border turns red only when it is down */
+.chat-gate__upstream { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); max-width: 34rem; padding: var(--s-3) var(--s-4); border-left: 4px solid var(--line-strong); border-radius: 0 var(--r-s) var(--r-s) 0; background: var(--sand); font-size: var(--t-meta); line-height: 1.7; color: var(--muted); }
+/* The description spans the full width; the confirm button and the wait time go below it */
+.chat-gate__upstream p { margin: 0; flex: 1 1 100%; }
+.chat-gate__upstream[data-kind='refused'] { border-left-color: var(--error); color: var(--ink); }
+.chat-gate__upstream[data-kind='unknown'] { border-left-color: var(--ink); color: var(--ink); }
+.chat-gate__steps-title { font-size: var(--t-meta); font-weight: var(--w-strong); color: var(--muted); margin-bottom: var(--s-4); }
+.gate-steps { list-style: none; margin: 0; padding: 0; display: grid; counter-reset: gate; font-size: var(--t-ui); }
+.gate-steps li { position: relative; counter-increment: gate; padding: 0 0 var(--s-6) 48px; line-height: 1.55; }
+.gate-steps li:last-child { padding-bottom: 0; }
+.gate-steps li::before {
+  content: counter(gate);
+  position: absolute;
+  left: 0;
+  top: -2px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-s);
+  background: var(--surface);
+  font-weight: var(--w-strong);
+  font-variant-numeric: tabular-nums;
+}
+/* Only the first step (number 1) gets the accent tag */
+.gate-steps li:first-child::before { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.gate-steps li:not(:last-child)::after { content: ''; position: absolute; left: 14.5px; top: 32px; bottom: 4px; width: 1px; background: var(--line-strong); }
+.chat-gate__points { grid-column: 1 / -1; list-style: none; margin: var(--s-2) 0 0; padding: var(--s-6) 0 0; border-top: 1px solid var(--line-strong); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4) var(--s-10); font-size: var(--t-ui); color: var(--muted); }
+.chat-gate__points li { line-height: 1.65; }
+
+/* ---------- App frame (components/Chat.astro) ---------- */
+/*
+ * The chat page is one screen, like other AI chat apps: the sidebar (brand, history, and at the bottom left the network
+ * and unofficial line, the account and the menu) and the conversation, which scrolls while the input stays at the bottom.
+ * There is no test band, header or footer here; the guide keeps them. On phones the sidebar is a drawer.
+ * When the software keyboard hides part of the screen in browsers that do not resize the layout, the frame follows the
+ * visible area (viewport.ts sets --vvh and --vvt).
+ */
+.app { position: fixed; inset: 0; display: grid; grid-template-columns: 272px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); background: var(--surface); }
+html[data-kb] .app { top: var(--vvt, 0px); bottom: auto; height: var(--vvh); }
+/* While the software keyboard is up on a short screen, the conversation and the input get all the room: the top bar, the
+   payment bar and the note under the input come back when the keyboard goes (the top bar with the unofficial line stays) */
+@media (max-height: 520px) {
+  html[data-kb] .app .chat__status, html[data-kb] .app .chat__privacy, html[data-kb] .app .route-note__privacy { display: none; }
+}
+.app__top { display: none; }
+.app__side { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: var(--s-3); min-height: 0; padding: var(--s-3) var(--s-3) max(var(--s-3), env(safe-area-inset-bottom)) max(var(--s-3), env(safe-area-inset-left)); border-right: 1px solid var(--line-strong); background: var(--sand); }
+.app__side-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); padding-inline: var(--s-2); }
+.app__drawer-close { display: none; flex: none; width: 44px; height: 44px; border: 0; border-radius: var(--r-m); background: none; color: var(--ink); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.app__drawer-close:hover { background: var(--surface); }
+.app__side-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.app__side-body > .chat__side { flex: 1; min-height: 0; padding: 0; border: 0; background: none; }
+.app__foot { display: grid; gap: var(--s-2); padding-top: var(--s-3); border-top: 1px solid var(--line-strong); }
+/* Always on screen: the network and that the site is unofficial (AGENTS.md Critical rule 7) */
+.app__note { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); padding-inline: var(--s-2); font-size: var(--t-meta); font-weight: var(--w-strong); color: var(--muted); }
+.app__net { padding: 1px var(--s-2); border-radius: var(--r-s); background: var(--plate-bg); color: var(--plate-text); font-family: var(--mono); font-weight: var(--w-strong); }
+.app__menus { position: relative; display: flex; align-items: center; gap: var(--s-2); }
+.app__menus .account { position: static; flex: 1; min-width: 0; }
+.app__menus .account > .btn, .app__menus .account__menu, .app__menus .account__chip { width: 100%; }
+.app__menus .account__chip { justify-content: flex-start; }
+.app__menus .account__chip code { overflow: hidden; text-overflow: ellipsis; }
+/* Panels open upward from the bottom left */
+.app__menus .account__panel, .app-menu__panel { position: absolute; top: auto; right: auto; bottom: calc(100% + 8px); left: 0; z-index: 30; width: min(380px, calc(100vw - 24px)); max-height: calc(100dvh - 120px); overflow-y: auto; overscroll-behavior: contain; }
+.app-menu > summary { list-style: none; cursor: pointer; }
+.app-menu > summary::-webkit-details-marker { display: none; }
+.app-menu__btn { display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid var(--line-strong); border-radius: var(--r-m); background: var(--surface); color: var(--ink); }
+.app-menu__btn:hover { background: var(--paper); }
+.app-menu[open] > .app-menu__btn { border-color: var(--ink); }
+.app-menu__dots { width: 4px; height: 4px; border-radius: 50%; background: currentColor; box-shadow: -7px 0 currentColor, 7px 0 currentColor; }
+.app-menu__panel { display: grid; gap: var(--s-4); padding: var(--s-3); border: 1px solid var(--ink); border-radius: var(--r-l); background: var(--surface); font-size: var(--t-ui); }
+.app-menu__list { display: grid; gap: 2px; margin: 0; padding: 0 0 var(--s-3); list-style: none; border-bottom: 1px solid var(--line); }
+.app-menu__list a, .app-menu__theme { display: flex; align-items: center; gap: var(--s-3); width: 100%; min-height: 44px; padding: 0 var(--s-3); border: 0; border-radius: var(--r-s); background: none; color: var(--ink); font: inherit; font-size: var(--t-ui); text-align: left; text-decoration: none; cursor: pointer; }
+.app-menu__list a:hover, .app-menu__theme:hover { background: var(--sand); text-decoration: none; }
+.site-info { display: grid; gap: var(--s-3); padding-inline: var(--s-2); font-size: var(--t-meta); line-height: 1.65; }
+.site-info .site-footer__brand, .site-info .site-footer__dest summary { font-size: var(--t-meta); }
+.site-info .site-footer__links { gap: 0 var(--s-5); }
+.app__scrim { display: none; }
+.app__drawer-btn { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border: 0; border-radius: var(--r-m); background: none; color: var(--ink); cursor: pointer; }
+.app__drawer-btn:hover { background: var(--sand); }
+.app__burger, .app__burger::before, .app__burger::after { display: block; width: 18px; height: 2px; border-radius: 1px; background: currentColor; }
+.app__burger { position: relative; }
+.app__burger::before, .app__burger::after { content: ''; position: absolute; left: 0; }
+.app__burger::before { top: -6px; }
+.app__burger::after { top: 6px; }
+@media (prefers-reduced-motion: reduce) {
+  .app__side, .app__scrim { transition: none !important; }
+}
+.app__main { grid-column: 2; grid-row: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+.app__main:has(.chat) { overflow: hidden; }
+.app__main > #chat-root { flex: 1 0 auto; }
+.chat-empty { display: flex; align-items: center; justify-content: center; }
+.app__main:has(.chat) > #chat-root { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.chat-page:has(.chat) { max-width: none; padding: 0; }
+
+/* ---------- Main: the conversation (the history is in the sidebar) ---------- */
+.chat {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  background: var(--surface);
+  overflow: clip;
+}
+.chat--setup .chat__viewport { overflow-y: auto; }
+/* On a short window the opened bar scrolls on its own, so the conversation and the input keep their room */
+.budget.is-open { max-height: 45%; overflow-y: auto; overscroll-behavior: contain; }
+.chat__side { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4); border-right: 1px solid var(--line-strong); background: var(--sand); min-height: 0; }
+.chat__new { width: 100%; }
+.chat__side-top { display: flex; gap: 8px; }
+.chat__side-body { display: flex; flex-direction: column; gap: var(--s-3); min-height: 0; flex: 1; }
+.budget__toggle { display: inline-flex; align-items: center; min-height: 44px; justify-self: start; padding: 0; border: 0; background: none; font: inherit; font-size: var(--t-meta); color: var(--muted); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.budget__toggle:hover { color: var(--ink); }
+/* The $FLOP balance opens under "Details" (shown even when collapsed if the balance could not be read) */
+.budget:not(.is-open) .budget__wallet:not([data-error]),
+.budget:not(.is-open) .budget__unit-note { display: none; }
+/*
+ * Closed, the bar is one slim line above the conversation: remaining credits with a small gauge, then expiry, sends left and the model.
+ * It stays out of the way once the chat runs; "Details" opens the $FLOP balance. The payment method is named first and "Change" opens its cards.
+ * While preparing on phones, the steps show the balance, so the bar is hidden there (wide screens keep the one line).
+ */
+.budget:not(.is-open) { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--s-4); padding: var(--s-2) var(--s-6); }
+.budget:not(.is-open) .budget__top { flex: 1 1 0; min-width: 0; align-items: center; gap: 2px var(--s-5); }
+/* Closed, the "/ initial" part gives way; the heading word stays, so the number is not read as the $FLOP balance */
+.budget:not(.is-open) .budget__of { display: none; }
+.budget:not(.is-open) .budget__figure { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+.budget:not(.is-open) .budget__label { gap: var(--s-2); }
+.budget:not(.is-open) .budget__value strong { font-size: var(--t-body); font-weight: var(--w-heavy); }
+.budget:not(.is-open) .budget__meter { width: 88px; height: 8px; margin-top: 0; }
+.budget:not(.is-open) .budget__facts { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--s-5); padding-top: 0; }
+.budget:not(.is-open) .budget__facts div { display: block; }
+/* A wallet error stays visible while closed; keep it on the same line without the divider */
+.budget:not(.is-open) .budget__facts .budget__wallet[data-error] { display: inline-flex; border-top: 0; padding-top: 0; }
+.budget:not(.is-open) .budget__facts dt, .budget:not(.is-open) .budget__facts dd { display: inline; }
+.budget:not(.is-open) .budget__facts dt { margin-right: var(--s-2); }
+.budget:not(.is-open) .budget__toggle { margin-left: auto; }
+.budget:not(.is-open) .budget__alert { flex-basis: 100%; }
+.recheck { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* A finished step collapses its description and keeps only the result */
+.setup-step[data-status='done'] .setup-step__body { display: none; }
+.chat__side-title { font-size: var(--t-meta); font-weight: var(--w-strong); color: var(--muted); margin-top: 8px; }
+.chat__threads { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; display: grid; align-content: start; gap: 2px; }
+.chat__threads li { display: flex; align-items: stretch; border-radius: var(--r-s); border-left: 3px solid transparent; }
+.chat__threads li:hover { background: var(--surface); }
+.chat__threads li.is-current { background: var(--surface); border-left-color: var(--ink); }
+.chat__thread { flex: 1; min-width: 0; display: grid; gap: 1px; min-height: 44px; padding: var(--s-2) var(--s-3); border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.chat__thread-title { font-size: var(--t-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat__thread-date { font-size: var(--t-meta); color: var(--muted); font-variant-numeric: tabular-nums; }
+.chat__thread-del { width: 44px; border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 1.1rem; opacity: 0; }
+.chat__thread-del:hover { color: var(--error); }
+.chat__threads li:hover .chat__thread-del, .chat__thread-del:focus-visible { opacity: 1; }
+.chat__side-note { font-size: var(--t-meta); }
+
+.chat__main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
+/*
+ * State of the payment source (BudgetBar). Like an instrument, only the remaining number and the metered gauge stand out.
+ * Row 1: remaining, with expiry, count and model on the right. Row 2: gauge. Row 3: payment method. The description shows only when opened.
+ */
+/* The bar is an instrument panel, dark in both themes: the tokens are mapped to their dark values inside it, so every part keeps its contrast */
+.budget {
+  --paper: var(--panel); --surface: var(--panel); --sand: #3a2f29; --sand-strong: #4a3d35; --field: #1b1714;
+  --line: var(--panel-line); --line-strong: #8a7a6d; --ink: var(--on-panel); --muted: var(--panel-muted); --link: var(--on-panel);
+  --accent: #e9643f; --accent-hover: #f07a58; --on-accent: #1c0a04; --accent-soft: #3a2117; --umber: #c79a7a;
+  --error: #ff7fbb; --error-soft: #341827; --ok: #6fcf97; --ok-soft: #1a2a21; --plate-bg: var(--on-panel); --plate-text: var(--panel); --focus-in: var(--panel);
+  color-scheme: dark;
+  display: grid; gap: var(--s-2); padding: var(--s-4) var(--s-6) var(--s-3); border-bottom: 1px solid var(--panel-line); background: var(--panel); color: var(--on-panel); font-size: var(--t-ui);
+}
+.budget__top { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 40px; }
+/* The payment method in use, always first in the bar, with "Change" (it opens the same cards as the setup steps) */
+.budget__pay { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-3); }
+.budget__pay-label { color: var(--muted); font-size: var(--t-meta); font-weight: var(--w-strong); }
+.budget__pay-switch { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; font: inherit; font-size: var(--t-ui); color: var(--ink); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.budget__pay-switch:hover { text-decoration-thickness: 2px; }
+/* The whole row, so the balance stays below it; only the cards are kept narrow */
+.budget__pay-panel { flex: 0 0 100%; min-width: 0; padding-bottom: var(--s-2); }
+.budget__pay-panel > * { max-width: 760px; }
+.budget__pay-panel .modes { margin-top: 0; }
+.setup-pay { margin-bottom: var(--s-4); }
+.budget:not(.is-open) .budget__pay { flex: none; padding-right: var(--s-4); border-right: 1px solid var(--line-strong); }
+.budget__figure { flex: 0 1 280px; display: grid; gap: var(--s-2); }
+.budget__label { color: var(--muted); display: inline-flex; align-items: center; gap: var(--s-3); font-size: var(--t-meta); font-weight: var(--w-strong); }
+/* Network tag. A reversed tag, like "devnet" in the banner */
+.budget__net { padding: 2px var(--s-2); letter-spacing: 0; border-radius: var(--r-s); background: var(--plate-bg); color: var(--plate-text); font-size: var(--t-meta); font-weight: var(--w-strong); line-height: 1.5; }
+.budget__value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; font-variant-numeric: tabular-nums; }
+.budget__value strong { font-size: var(--t-h2); font-weight: var(--w-heavy); line-height: 1.2; letter-spacing: -0.01em; }
+.budget__of, .budget__unit { color: var(--muted); font-size: var(--t-ui); }
+/* The unit is smaller than the number and follows it */
+.budget__unit { font-size: var(--t-meta); font-weight: var(--w-strong); letter-spacing: 0; }
+.budget__note { margin-left: 8px; color: var(--muted); }
+.budget[data-state='setup'] .budget__value strong,
+.budget[data-state='ended'] .budget__value strong { color: var(--muted); }
+.budget__facts { flex: 1 1 340px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: start; gap: 8px 32px; margin: 0; padding-top: 20px; }
+.budget__facts > div:has(code) { grid-column: 1 / -1; }
+.budget__facts div { display: grid; gap: 2px; }
+.budget__facts dt { color: var(--muted); font-size: var(--t-meta); }
+.budget__facts dd { margin: 0; font-weight: var(--w-strong); font-variant-numeric: tabular-nums; }
+.budget__sub { color: var(--muted); font-weight: var(--w-regular); }
+.budget__sub--line { display: block; font-size: var(--t-meta); }
+.budget__unit-note { color: var(--muted); font-size: var(--t-meta); }
+/* The $FLOP balance is separate from chat payments, so it is divided by a line on the left */
+.budget__facts .budget__wallet { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--s-4); padding-top: var(--s-2); border-top: 1px solid var(--line); }
+.budget__wallet dd { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.budget__wallet .budget__sub--line { display: inline; }
+.budget__wallet-row { display: inline-flex; align-items: center; gap: 4px; }
+.budget__refresh { display: inline-grid; place-items: center; width: 44px; height: 44px; margin-block: -12px; padding: 0; border: 0; border-radius: var(--r-s); background: none; color: var(--muted); cursor: pointer; }
+.budget__refresh:hover:not(:disabled) { background: var(--sand); color: var(--ink); }
+.budget__refresh:disabled { cursor: progress; }
+.budget__sub--error { color: var(--error); font-weight: var(--w-strong); }
+/* Notices from the site (e.g. cannot tell whether a response is possible). Dark border. Not red, because it is not assumed to be down */
+.budget__alert { display: grid; gap: 2px; margin: var(--s-2) 0 0; padding: var(--s-3) var(--s-4); border-left: 3px solid var(--ink); border-radius: 0 var(--r-s) var(--r-s) 0; background: var(--sand); font-size: var(--t-ui); font-weight: var(--w-regular); line-height: 1.6; }
+.budget__alert strong { color: var(--ink); font-weight: var(--w-strong); }
+.modes__once { font-size: var(--t-ui); font-weight: var(--w-strong); }
+.budget__retry { padding: 0; border: 0; background: none; color: var(--link); font: inherit; text-decoration: underline; cursor: pointer; }
+/* Metered gauge: ten equal divisions cut out in the surface color */
+.budget__meter { position: relative; display: block; margin-top: 2px; height: 12px; border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--field); overflow: hidden; }
+.budget__meter > span { display: block; width: 0; height: 100%; background: var(--accent); }
+.budget__meter::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), var(--surface) calc(10% - 1px) 10%); }
+
+/* Payment method switch. The chosen one is an ink surface. Unavailable methods are shown too, in a non-pressable state (dotted, "coming soon") */
+
+.chat__thread-root { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.chat--setup .chat__composer-wrap { display: none; }
+.chat__viewport { flex: 1; overflow-y: auto; padding: 32px 24px 16px; display: flex; flex-direction: column; gap: 28px; }
+
+.chat__welcome { max-width: 560px; margin: auto; display: grid; gap: var(--s-4); text-align: left; }
+.chat__welcome h1 { font-size: var(--t-h2); }
+.chat__welcome .btn { justify-self: start; }
+
+/*
+ * Setup steps. They have an order (key, $FLOP, credits), so they are numbered and joined by a vertical line. No boxes side by side.
+ * Tag states: current (accent), upcoming (outline only), done (check and green), failed (! and crimson). Also shown by a short word at the right end.
+ */
+.chat__welcome--setup { max-width: 640px; gap: 20px; }
+.setup-steps { list-style: none; margin: 4px 0 0; padding: 0; display: grid; }
+.setup-step { position: relative; display: grid; gap: var(--s-3); padding: 0 0 32px 52px; }
+.setup-step:last-child { padding-bottom: 4px; }
+.setup-step::before { content: ''; position: absolute; left: 15px; top: 38px; bottom: 6px; width: 2px; background: var(--sand-strong); }
+.setup-step[data-status='done']::before { background: var(--ok); opacity: 0.5; }
+.setup-step:last-child::before { display: none; }
+.setup-step__head { display: flex; align-items: baseline; gap: 12px; min-height: 32px; }
+.setup-step__n { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--line-strong); border-radius: var(--r-s); background: var(--surface); color: var(--muted); font-size: var(--t-ui); font-weight: var(--w-strong); font-variant-numeric: tabular-nums; }
+.setup-step[data-now='true'] .setup-step__n { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+.setup-step[data-status='done'] .setup-step__n { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
+.setup-step[data-status='todo']:not([data-now='true']) .setup-step__n { border-style: dashed; }
+/* The step to work on now sits on a framed panel with an orange edge */
+.setup-step[data-now='true'] .setup-step__content { display: grid; gap: var(--s-3); padding: var(--s-4) var(--s-5); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 0 var(--r-l) var(--r-l) 0; background: var(--surface); }
+.setup-step__content { display: grid; gap: var(--s-3); }
+.setup-step[data-status='error'] .setup-step__n { border-color: var(--error); background: var(--error-soft); color: var(--error); }
+.setup-step__title { flex: 1; font-size: var(--t-body); font-weight: var(--w-strong); line-height: 1.5; }
+.setup-step[data-status='todo']:not([data-now='true']) .setup-step__title { color: var(--muted); }
+.setup-step__state { flex: none; font-size: var(--t-meta); color: var(--muted); white-space: nowrap; }
+.setup-step[data-status='done'] .setup-step__state { color: var(--ok); font-weight: var(--w-strong); }
+.setup-step[data-status='error'] .setup-step__state { color: var(--error); font-weight: var(--w-strong); }
+.setup-step__body { font-size: var(--t-ui); color: var(--muted); max-width: 36rem; }
+.setup-step__summary { font-size: var(--t-ui); font-weight: var(--w-strong); font-variant-numeric: tabular-nums; }
+.setup-step__error { display: grid; gap: var(--s-2); padding: var(--s-3) var(--s-4); border-left: 3px solid var(--error); border-radius: 0 var(--r-s) var(--r-s) 0; background: var(--error-soft); font-size: var(--t-ui); max-width: 36rem; }
+.setup-step__error > p:first-child { color: var(--error); font-weight: var(--w-strong); }
+.setup-step .row { margin-top: 2px; }
+.setup-step__more { font-size: var(--t-ui); color: var(--muted); max-width: 36rem; }
+.setup-step__more summary { cursor: pointer; width: fit-content; min-height: 44px; display: flex; align-items: center; text-decoration: underline; text-underline-offset: 0.2em; }
+.setup-step__more p { margin-top: var(--s-2); }
+/* On phones the state goes under the heading, to keep the heading's width */
+@media (max-width: 640px) {
+  .setup-step__head { flex-wrap: wrap; row-gap: 2px; }
+  .setup-step__state { flex-basis: 100%; white-space: normal; }
+}
+
+/* ---------- Messages ---------- */
+.msg { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; max-width: 760px; width: 100%; margin-inline: auto; }
+/* The user's own message: a gray surface pushed to the right */
+.msg--user { justify-items: end; }
+.msg__bubble { max-width: 85%; padding: var(--s-3) var(--s-4); border-radius: var(--r-l) var(--r-l) 2px var(--r-l); background: var(--sand); border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
+/* A third-party miner's answer: a vertical line on the left and a tag on the first row. Tool results, body and cost sit inside this line */
+.msg--assistant { padding-left: var(--s-5); border-left: 2px solid var(--line-strong); }
+.msg__from { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--s-4); font-size: var(--t-meta); font-weight: var(--w-strong); color: var(--muted); }
+.msg__from::before { content: ''; flex: none; width: 10px; height: 10px; margin-right: -8px; border: 1.5px solid var(--muted); border-radius: 2px; }
+.msg__from-miner { font-weight: var(--w-regular); font-variant-numeric: tabular-nums; }
+.msg__body { overflow-wrap: anywhere; }
+.msg__meta { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: var(--t-meta); color: var(--muted); min-height: 1em; }
+.msg__meta:empty { display: none; }
+.msg__error { display: inline-flex; align-items: baseline; gap: var(--s-3); color: var(--ink); font-size: var(--t-ui); font-weight: var(--w-strong); }
+.msg--assistant:has(.msg__error) { border-left-color: var(--error); }
+.msg__error::before { content: '!'; flex: none; display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: var(--r-s); background: var(--error); color: var(--surface); font-size: var(--t-meta); line-height: 1; transform: translateY(2px); }
+.msg__tool-source { margin: 4px 0 0; }
+.md__unlinked { overflow-wrap: anywhere; }
+.msg__phase { display: inline-flex; align-items: center; gap: 8px; font-size: var(--t-ui); color: var(--muted); }
+
+/*
+ * Chat kind (simple, with tools). The choice cannot be undone, so the two sit in a frame that lets them be compared (the only boxes here).
+ * The chosen one has a thick ink border; the one that cannot be pressed is dotted (same convention as payment methods).
+ */
+.modes { display: grid; gap: var(--s-3); margin-top: 4px; }
+.modes__label { margin-top: var(--s-2); font-size: var(--t-ui); font-weight: var(--w-strong); color: var(--ink); }
+.modes__list { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.mode, .choice { display: grid; align-content: start; gap: var(--s-2); padding: var(--s-4); border: 1px solid var(--line-strong); border-radius: var(--r-l); background: var(--field); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.mode:hover:not(:disabled), .choice:hover:not(:disabled) { border-color: var(--ink); }
+/* Selected: orange edge on a tinted ground (the one place a choice is marked by the accent) */
+.mode[aria-checked='true'], .choice[aria-checked='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
+.mode:disabled, .choice:disabled { cursor: not-allowed; }
+.mode[aria-checked='false']:disabled, .choice[aria-checked='false']:disabled { border-style: dashed; background: transparent; color: var(--muted); }
+.mode__title, .choice__head { font-weight: var(--w-strong); display: flex; align-items: center; gap: var(--s-3); }
+.mode__title::before, .choice__head::before { content: ''; flex: none; width: 18px; height: 18px; border: 1.5px solid var(--line-strong); border-radius: 50%; background: var(--field); }
+.mode[aria-checked='true'] .mode__title::before, .choice[aria-checked='true'] .choice__head::before { border-color: var(--accent); background: radial-gradient(circle, var(--accent) 0 34%, var(--field) 38%); }
+.mode:disabled .mode__title::before, .choice:disabled .choice__head::before { border-style: dashed; }
+.choice__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-3); }
+.choice__meta .plate { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.mode__note, .choice__line { font-size: var(--t-ui); color: var(--muted); line-height: 1.6; }
+.mode__state, .choice__state { font-size: var(--t-ui); line-height: 1.6; }
+.mode__state[data-kind='refused'] { color: var(--error); }
+.choice__state { font-family: var(--mono); font-size: var(--t-meta); font-weight: var(--w-strong); font-variant-numeric: tabular-nums; color: var(--ok); }
+.choice__state[data-blocked] { color: var(--muted); font-weight: var(--w-regular); }
+/* Disclosure (the author's involvement): an umber edge, always shown with the miner it is about */
+.choice__disclose, [data-el='pay-miners'] { padding-left: var(--s-3); border-left: 3px solid var(--umber); font-size: var(--t-meta); color: var(--muted); line-height: 1.6; }
+.choice-group { display: grid; gap: var(--s-3); }
+.choice-group__label { font-size: var(--t-ui); font-weight: var(--w-strong); }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-3); }
+.choices--one { grid-template-columns: minmax(0, 1fr); }
+/* A row card: the head and its state on one line where there is room */
+.choice--row { grid-template-columns: minmax(0, 1fr) auto; column-gap: var(--s-4); }
+.choice--row > :not(.choice__state) { grid-column: 1; }
+.choice--row > .choice__state { grid-column: 2; grid-row: 1; align-self: center; }
+/* Plates: small mono labels. Outline for ids, filled for the network */
+.plate { display: inline-flex; align-items: center; padding: 0 var(--s-2); border: 1px solid transparent; border-radius: var(--r-s); font-family: var(--mono); font-size: var(--t-meta); font-weight: var(--w-strong); line-height: 1.6; letter-spacing: 0; white-space: nowrap; }
+.plate--outline { border-color: var(--line-strong); color: var(--muted); font-weight: var(--w-regular); }
+.modes > .btn--small { justify-self: start; margin-top: 8px; }
+.modes__list--one { grid-template-columns: 1fr; }
+/*
+ * The models running now, set like a spec sheet: one row each, hairlines between rows, the model's name on the left, the chat it can
+ * serve on the right edge (lined up), the per-request limits under the name in aligned digits. It is information, never styled as a
+ * choice (the free credits cannot name a model), so no field ground and no pointer.
+ */
+.models-live { display: grid; gap: var(--s-2); }
+.models-live__title { margin: 0; font-size: var(--t-ui); font-weight: var(--w-strong); line-height: 1.5; color: var(--ink); }
+.models-live ul { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line-strong); border-bottom: 1px solid var(--line-strong); }
+.models-live li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px var(--s-4); padding: var(--s-3) 0; }
+.models-live li + li { border-top: 1px solid var(--line); }
+.models-live__id { font-size: var(--t-ui); font-weight: var(--w-strong); color: var(--ink); overflow-wrap: anywhere; letter-spacing: 0; }
+.models-live__vendor { font-weight: var(--w-regular); color: var(--muted); }
+.models-live__limits { grid-column: 1 / -1; font-family: var(--mono); font-size: var(--t-meta); color: var(--muted); font-variant-numeric: tabular-nums; }
+/* Which chat a model can serve, named after the choice below. A plate, not a colour code: ink border for "With tools", a quiet outline for "Simple" */
+.model-kind { justify-self: end; padding: 2px var(--s-2); border: 1px solid var(--line-strong); border-radius: var(--r-s); font-size: var(--t-meta); font-weight: var(--w-strong); line-height: 1.5; color: var(--muted); white-space: nowrap; }
+.model-kind[data-tools='true'] { border-color: var(--ink); background: var(--sand); color: var(--ink); }
+@media (max-width: 640px) {
+  .modes__list, .choices { grid-template-columns: 1fr; }
+  .choice--row { grid-template-columns: minmax(0, 1fr); }
+  .choice--row > .choice__state { grid-column: 1; grid-row: auto; }
+}
+
+/* Tool results: a small row with a thin border above the answer. State by mark and text (not color alone). When opened, shows only the result headings (links) */
+.msg__tools { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); font-size: var(--t-meta); color: var(--muted); }
+.msg__tool { padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--sand); }
+.msg__tool summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; min-height: 44px; list-style: none; }
+.msg__tool summary::-webkit-details-marker { display: none; }
+.msg__tool summary::before { content: '✓'; flex: none; color: var(--ok); font-weight: var(--w-strong); }
+.msg__tool[data-status='running'] summary::before { content: '…'; color: var(--muted); }
+.msg__tool[data-status='error'] summary::before { content: '!'; color: var(--error); }
+.msg__tool-state { margin-left: auto; font-variant-numeric: tabular-nums; }
+.msg__tool[data-status='error'] .msg__tool-state { color: var(--error); font-weight: var(--w-strong); }
+/* The reason for a failure goes on one line under the heading (readable without opening) */
+.msg__tool-why { display: block; flex-basis: 100%; margin-top: 2px; color: var(--muted); }
+.msg__tool ul { margin: var(--s-2) 0 var(--s-1); padding-left: var(--s-4); border-left: 2px solid var(--line-strong); list-style: none; display: grid; gap: 2px; }
+
+.chat__thinking { margin-bottom: 8px; font-size: var(--t-ui); color: var(--muted); }
+.chat__thinking summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+.chat__thinking p { margin-top: var(--s-2); padding-left: 12px; border-left: 2px solid var(--line-strong); white-space: pre-wrap; }
+
+/* Markdown (model output. Raw HTML is not rendered) */
+.md > * + * { margin-top: 0.8em; }
+.md p, .md li { line-height: 1.75; }
+html:lang(ja) .md p, html:lang(ja) .md li { line-height: 1.9; }
+.md ul, .md ol { padding-left: 1.4em; margin: 0; }
+.md li + li { margin-top: 0.25em; }
+.md h1, .md h2, .md h3 { font-size: var(--t-body); font-weight: var(--w-strong); margin-top: 1.2em; }
+.md code { font-family: var(--mono); font-size: 0.85em; padding: 2px var(--s-2); letter-spacing: 0; border-radius: var(--r-s); background: var(--sand); border: 1px solid var(--line); }
+.md pre { margin: 0; padding: var(--s-4); border-radius: var(--r-m); background: var(--ink-deep); color: var(--on-deep); overflow-x: auto; line-height: 1.6; }
+.md__host { color: var(--muted); font-size: 0.8125em; }
+.md pre code { padding: 0; background: none; border: 0; color: inherit; font-size: var(--t-meta); }
+.md blockquote { margin: 0; padding-left: var(--s-4); border-left: 3px solid var(--line-strong); color: var(--muted); }
+.md table { border-collapse: collapse; font-size: var(--t-ui); font-variant-numeric: tabular-nums; }
+.md th, .md td { border: 1px solid var(--line-strong); padding: var(--s-2) var(--s-3); }
+.md th { background: var(--sand); text-align: left; }
+
+/* ---------- Input ---------- */
+.chat__composer-wrap { padding: 12px 24px 16px; border-top: 1px solid var(--line-strong); background: var(--surface); display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.chat__composer { display: flex; flex-direction: column; gap: var(--s-2); max-width: 760px; width: 100%; margin-inline: auto; padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4); border: 1px solid var(--line-strong); border-radius: var(--r-m); background: var(--field); }
+/* Under the text: the tools switch on the left, send on the right (as in other AI chat apps) */
+.chat__composer-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+/* The tools switch: a chip. On is filled with ink and checked; off is an outline in muted text; unavailable is dimmed */
+.tools-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px 0 10px; border: 1px solid var(--line-strong); border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-size: var(--t-ui); font-weight: 600; cursor: pointer; }
+.tools-chip:hover { border-color: var(--ink); color: var(--ink); }
+.tools-chip__mark { display: inline-grid; place-items: center; width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 4px; font-size: 11px; line-height: 1; }
+.tools-chip[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--surface); }
+.tools-chip[aria-pressed="true"] .tools-chip__mark { border-color: var(--surface); background: var(--surface); color: var(--ink); }
+.tools-chip[aria-disabled="true"] { opacity: 0.55; cursor: help; }
+.tools-chip[aria-disabled="true"]:hover { border-color: var(--line-strong); color: var(--muted); }
+/* Touch targets stay 44px: the chip's hit area grows past its drawn edge */
+.tools-chip { position: relative; }
+.tools-chip::after { content: ""; position: absolute; inset: -5px; }
+/* Short screens (a small phone, landscape, the keyboard up): one row, so the send button stays on screen */
+@media (max-height: 700px) {
+  .chat__composer { flex-direction: row; align-items: end; }
+  .chat__input { flex: 1; width: auto; }
+  .chat__composer-bar { flex: none; }
+  .chat__send { min-width: 4.5rem; white-space: nowrap; }
+  /* With the destination in the bar too, the input keeps room: the bar may shrink, the tools chip shows only its mark
+     (its name stays for screen readers), the miner's id in the destination is dropped and its name may be cut */
+  .chat__composer:has(.route-pick) .chat__input { min-width: 7rem; }
+  .chat__composer:has(.route-pick) .chat__composer-bar { flex: 0 1 auto; min-width: 0; }
+  .chat__composer-tools:has(.route-pick) .tools-chip { padding: 0 10px; }
+  .chat__composer-tools:has(.route-pick) .tools-chip__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .route-pick__now { display: none; }
+  .chat__composer .route-pick__btn { max-width: 8rem; padding: 0 8px; }
+}
+.chat__composer:focus-within { border-color: var(--ink); outline: 3px solid var(--accent); outline-offset: 1px; }
+.chat__input { width: 100%; min-width: 0; min-height: 44px; max-height: 200px; padding: var(--s-2) 0; border: 0; border-radius: 0; background: none; color: var(--ink); font: inherit; font-size: max(16px, var(--t-body)); resize: none; outline: none; box-shadow: none; }
+.chat__input:focus-visible { box-shadow: none; }
+.chat__input:disabled { cursor: not-allowed; }
+.chat__send { min-height: 44px; min-width: 6.5rem; }
+.chat__send:disabled { cursor: not-allowed; }
+.chat__ended { max-width: 760px; width: 100%; margin-inline: auto; display: grid; gap: 8px; padding: 12px 16px; border-left: 4px solid var(--ink); border-radius: 0 var(--r-s) var(--r-s) 0; background: var(--sand); font-size: var(--t-ui); }
+.chat__privacy, .route-note, .chat__composer-wrap .status { max-width: 760px; width: 100%; margin-inline: auto; font-size: var(--t-meta); }
+
+@media (max-width: 900px) {
+  .chat-gate { grid-template-columns: minmax(0, 1fr); gap: 32px; margin-top: 24px; }
+  .chat-gate__points { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+@media (max-width: 760px), (max-height: 520px) and (orientation: landscape) {
+  .chat-page { padding-block: 12px 24px; }
+  .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .app__top { display: flex; align-items: center; gap: var(--s-2); min-height: 52px; padding: 0 max(var(--s-3), env(safe-area-inset-right)) 0 max(var(--s-2), env(safe-area-inset-left)); border-bottom: 1px solid var(--line-strong); background: var(--paper); }
+  .app__top .brand__mark { width: 22px; height: 22px; }
+  .app__top .brand { min-width: 0; }
+  .app__top .brand__name { overflow: hidden; text-overflow: ellipsis; }
+  .app__note--top { margin-left: auto; padding-inline: 0; white-space: nowrap; }
+  .app__main { grid-column: 1; grid-row: 2; }
+  .app__side { position: fixed; inset: 0 auto 0 0; z-index: 40; width: min(320px, 86vw); padding-top: max(var(--s-3), env(safe-area-inset-top)); border-right: 1px solid var(--ink); visibility: hidden; transform: translateX(-100%); transition: transform 180ms ease, visibility 0s linear 180ms; }
+  .app.is-side-open .app__side { visibility: visible; transform: none; transition: transform 180ms ease; }
+  .app__drawer-close { display: inline-grid; place-items: center; }
+  .app__scrim { display: block; position: fixed; inset: 0; z-index: 39; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
+  .app.is-side-open .app__scrim { opacity: 1; pointer-events: auto; }
+  .chat__thread-del { opacity: 1; }
+  .chat__viewport { padding: var(--s-5) max(var(--s-4), env(safe-area-inset-right)) var(--s-3) max(var(--s-4), env(safe-area-inset-left)); min-height: 0; gap: 24px; }
+  .chat__welcome { margin: 0 auto; gap: 8px; }
+  .chat__welcome h1 { font-size: var(--t-h3); }
+  .chat__welcome--setup h1 { font-size: var(--t-h2); }
+  /* The destination note is also in the notice under the input (chat.privacy), so omit it on phones to fit the input on the first screen */
+  .chat__welcome-lead { display: none; }
+  .budget, .budget:not(.is-open) { padding: var(--s-2) max(var(--s-4), env(safe-area-inset-right)) var(--s-2) max(var(--s-4), env(safe-area-inset-left)); }
+  .chat.chat--setup .budget { display: none; }
+  /* On phones the facts take the full width and "Details" goes under them */
+  .budget:not(.is-open) .budget__top { flex-basis: 100%; }
+  .budget:not(.is-open) .budget__toggle { margin-left: 0; }
+  .budget:not(.is-open) .budget__pay { flex-basis: 100%; padding-right: 0; border-right: 0; }
+  .budget__pay-panel .modes__list { grid-template-columns: minmax(0, 1fr); }
+  .pay-choice .modes__list { grid-template-columns: minmax(0, 1fr); }
+  .budget__facts { gap: 8px 24px; padding-top: 4px; }
+  /* The input sticks to the bottom of the screen (not hidden in long conversations or when the software keyboard is open).
+        --kb is the height hidden by the keyboard (viewport.ts; 0 in browsers that shrink the whole layout). The home indicator's space is not needed while the keyboard is shown */
+  .chat__composer-wrap { padding: var(--s-3) max(12px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  html[data-kb] .chat__composer-wrap { padding-bottom: 12px; }
+  .chat__composer { padding-left: 12px; }
+  .chat__send { min-width: 5rem; padding-inline: 12px; }
+  .chat__input::placeholder { font-size: var(--t-ui); }
+  .msg__bubble { max-width: 94%; }
+  .msg--assistant { padding-left: var(--s-4); }
+  .modes__once { font-size: var(--t-ui); }
+}
+
+/*
+ * A failed send: what happened, the credits, and the retry, right above the input (the wrap is sticky on phones).
+ * The text part scrolls inside itself (so an opened <details> or a long line never pushes the input off a small screen),
+ * and the retry button stays outside the scrolling part.
+ */
+.failure { max-width: 760px; width: 100%; margin-inline: auto; display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3) var(--s-4); border-left: 4px solid var(--error); border-radius: 0 var(--r-s) var(--r-s) 0; background: var(--sand); font-size: var(--t-meta); line-height: 1.7; }
+.failure[data-kind='limit'] { border-left-color: var(--line-strong); }
+.failure__body { max-height: min(22dvh, 10rem); overflow-y: auto; overscroll-behavior: contain; }
+.failure p { margin: 0; }
+.failure__main { font-weight: var(--w-strong); }
+.failure__details summary { cursor: pointer; }
+.failure__details pre { margin: var(--s-2) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; font-size: inherit; }
+.failure__retry { align-self: flex-start; }
+.resume { max-width: 760px; width: 100%; margin-inline: auto; display: grid; gap: var(--s-2); max-height: min(65vh, 640px); overflow-y: auto; overscroll-behavior: contain; }
+.resume__next { display: grid; gap: var(--s-2); padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 0 var(--r-l) var(--r-l) 0; background: var(--paper); }
+.resume__line { font-size: var(--t-ui); }
+.resume__line--error { color: var(--error); font-weight: var(--w-strong); }
+.resume__steps { padding-bottom: var(--s-4); border-bottom: 1px solid var(--line); }
+/* The destination in the composer bar, like the model picker of other AI chat apps: a quiet button with a chevron,
+   opening the choices in a panel above it (the same panel as the menus at the bottom left) */
+.chat__composer-tools { display: flex; align-items: center; gap: var(--s-1); min-width: 0; }
+.route-pick { min-width: 0; }
+/* The panel is placed against the input box, so it never runs off a phone screen */
+.chat__composer { position: relative; }
+.route-pick__btn { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 36px; padding: 0 10px 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: var(--t-ui); font-weight: var(--w-strong); cursor: pointer; white-space: nowrap; }
+.route-pick__btn > span { overflow: hidden; text-overflow: ellipsis; }
+.route-pick__btn:hover, .route-pick__btn[aria-expanded="true"] { background: var(--sand); }
+.route-pick__btn:disabled { color: var(--muted); cursor: not-allowed; background: transparent; }
+.route-pick__now { color: var(--muted); font-family: var(--mono); font-size: var(--t-meta); font-weight: var(--w-regular); }
+.route-pick__chev { flex: none; color: var(--muted); transition: transform .15s; }
+.route-pick__btn[aria-expanded="true"] .route-pick__chev { transform: rotate(180deg); }
+.route-pick__panel { position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 30; display: grid; gap: var(--s-2); width: min(400px, 100%); max-height: min(60dvh, 520px); overflow-y: auto; overscroll-behavior: contain; padding: var(--s-3); border: 1px solid var(--ink); border-radius: var(--r-l); background: var(--surface); font-size: var(--t-ui); }
+.route-pick__title { font-size: var(--t-meta); font-weight: var(--w-strong); color: var(--muted); }
+.route-pick__panel .choice-group { gap: var(--s-2); }
+/* Inside the panel the choices are menu rows: no card, a check on the picked one, a tint on hover */
+.route-pick__panel .choices { gap: 2px; }
+.route-pick__panel .choice { gap: 2px; padding: var(--s-2) var(--s-3); border: 0; border-radius: var(--r-m); background: transparent; }
+.route-pick__panel .choice:hover:not(:disabled), .route-pick__panel .choice:focus-visible { background: var(--sand); }
+.route-pick__panel .choice[aria-checked='true'] { box-shadow: none; background: transparent; }
+.route-pick__panel .choice[aria-checked='true']:hover { background: var(--sand); }
+.route-pick__panel .choice__head::before { content: ''; width: 16px; height: auto; border: 0; border-radius: 0; background: none; text-align: center; }
+.route-pick__panel .choice[aria-checked='true'] .choice__head::before { content: '✓'; background: none; color: var(--accent); }
+.route-pick__panel .choice__head { gap: var(--s-2); }
+.route-pick__panel .choice > :not(.choice__head):not(.choice__state) { margin-left: calc(16px + var(--s-2)); }
+.route-pick__panel .choice__line { font-size: var(--t-meta); line-height: 1.5; }
+.route-pick__panel .hint { margin-left: var(--s-3); }
+@media (prefers-reduced-motion: reduce) { .route-pick__chev { transition: none; } }
+.route-note { color: var(--muted); }
+.route { max-width: 760px; width: 100%; margin-inline: auto; display: grid; gap: var(--s-2); }
+.route__line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-3); font-size: var(--t-ui); }
+.route__label { color: var(--muted); font-size: var(--t-meta); font-weight: var(--w-strong); }
+.route__caps { font-size: var(--t-meta); color: var(--muted); }
+.route__panel { max-height: 50vh; overflow-y: auto; padding: var(--s-3) 0; }
+.textbtn { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: var(--t-ui); text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+.textbtn:hover { text-decoration-thickness: 2px; }
+.chat__composer-wrap .recent, .chat__composer-wrap .broker-note { max-width: 760px; width: 100%; margin-inline: auto; }
+.broker-note { margin: var(--s-2) 0 0; }
+
+/*
+ * Toasts (chat/toast.tsx): short notices at the top of the conversation (under the payment bar), on the same dark panel.
+ * The left rule says what kind: ember while something runs by itself, green when it is done, red when it failed.
+ */
+.toasts { position: absolute; top: var(--s-3); left: 50%; z-index: 25; display: grid; gap: var(--s-2); width: min(440px, calc(100% - 24px)); transform: translateX(-50%); pointer-events: none; }
+.toast { display: flex; align-items: center; gap: var(--s-3); min-height: 44px; padding: var(--s-1) var(--s-1) var(--s-1) var(--s-4); border: 1px solid var(--panel-line); border-left: 4px solid var(--accent); border-radius: var(--r-m); background: var(--panel); color: var(--on-panel); font-size: var(--t-ui); line-height: 1.5; pointer-events: auto; animation: toast-in 160ms ease-out; }
+.toast[data-kind='ok'] { border-left-color: var(--ok); }
+.toast[data-kind='error'] { border-left-color: var(--error); }
+.toast[data-kind='busy'] { padding-right: var(--s-4); }
+.toast__text { flex: 1; margin: 0; padding-block: var(--s-2); }
+.toast__act { flex: none; min-height: 40px; padding: 0 var(--s-3); border: 1px solid var(--panel-line); border-radius: var(--r-s); background: none; color: var(--on-panel); font: inherit; font-size: var(--t-ui); font-weight: var(--w-strong); cursor: pointer; }
+.toast__act:hover { border-color: var(--on-panel); }
+.toast__x { flex: none; width: 40px; height: 40px; border: 0; border-radius: var(--r-s); background: none; color: var(--panel-muted); font-size: 1.25rem; line-height: 1; cursor: pointer; }
+.toast__x:hover { color: var(--on-panel); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) {
+  .toast { animation: none; }
+}

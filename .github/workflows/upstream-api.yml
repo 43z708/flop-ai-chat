@@ -1,0 +1,29 @@
+# Checks daily that FLOP's published API spec (https://api.flop.network/openapi.json; human version /docs) still matches the committed
+# snapshot (docs/flop/openapi-snapshot.json), for the parts this site uses. GET only; no secrets.
+# A difference fails the job and the readable diff goes to the job summary: the failure e-mail is how the owner finds out.
+# (No issue is opened, so that the workflow needs no write permission.)
+# If the spec cannot be read (FLOP is down) the script warns and passes: an outage upstream is not a failure here.
+# It is deliberately NOT part of ./scripts/verify.sh or ci.yml: an unrelated pull request must not fail because FLOP changed something.
+# A schedule on a public repository stops after 60 days without activity. If it stops, re-enable it by hand from Actions.
+name: upstream-api
+
+on:
+  schedule:
+    - cron: '41 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    # Not for forks: they have no use for the owner's alert
+    if: ${{ github.repository == '43z708/flop-ai-chat' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The script has no dependencies, so there is no npm ci
+      - run: node scripts/check-upstream-api.mjs --summary "$GITHUB_STEP_SUMMARY"

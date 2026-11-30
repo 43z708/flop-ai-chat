@@ -1,0 +1,2089 @@
+{
+  "checkedAt": "2026-11-22T09:33:56.358Z",
+  "source": "https://api.flop.network/openapi.json",
+  "spec": {
+    "info": {
+      "version": "2.0.0"
+    },
+    "paths": [
+      "/chat/completions",
+      "/completions",
+      "/connect/grants",
+      "/connect/grants/recover",
+      "/connect/grants/{grantId}",
+      "/connect/options",
+      "/connect/preflight",
+      "/enroll/wallet",
+      "/enroll/wallet/challenge",
+      "/enroll/wallet/offer",
+      "/keys/ephemeral",
+      "/keys/me",
+      "/keys/me/receipts",
+      "/keys/me/receipts/{request_id}",
+      "/messages",
+      "/models",
+      "/models/capabilities",
+      "/models/discover",
+      "/models/estimate",
+      "/models/{model_id}",
+      "/responses"
+    ],
+    "operations": {
+      "POST /chat/completions": {
+        "request": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "messages",
+            "model"
+          ],
+          "properties": {
+            "frequency_penalty": {
+              "type": "number"
+            },
+            "logit_bias": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "number"
+              }
+            },
+            "max_cost_flop": {
+              "type": "number"
+            },
+            "max_tokens": {
+              "type": "integer"
+            },
+            "max_wait_ms": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 3600000
+            },
+            "messages": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "content",
+                  "role"
+                ],
+                "properties": {
+                  "content": {
+                    "oneOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "object"
+                        }
+                      }
+                    ]
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "assistant",
+                      "developer",
+                      "system",
+                      "tool",
+                      "user"
+                    ]
+                  }
+                }
+              }
+            },
+            "model": {
+              "type": "string"
+            },
+            "parallel_tool_calls": {
+              "type": "boolean"
+            },
+            "presence_penalty": {
+              "type": "number"
+            },
+            "response_format": {
+              "type": "object"
+            },
+            "seed": {
+              "type": "integer"
+            },
+            "stop": {
+              "oneOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              ]
+            },
+            "stream": {
+              "type": "boolean"
+            },
+            "stream_options": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "include_usage"
+              ],
+              "properties": {
+                "include_usage": {
+                  "const": true
+                }
+              }
+            },
+            "temperature": {
+              "type": "number"
+            },
+            "tool_choice": {},
+            "tools": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "top_p": {
+              "type": "number"
+            }
+          },
+          "dependentRequired": {
+            "max_wait_ms": [
+              "max_cost_flop"
+            ]
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "JSON completion, or SSE chunks ending with one usage chunk and `[DONE]`",
+            "schema": {
+              "type": "object",
+              "required": [
+                "choices",
+                "created",
+                "id",
+                "model",
+                "object",
+                "usage"
+              ],
+              "properties": {
+                "choices": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "finish_reason",
+                      "index",
+                      "message"
+                    ],
+                    "properties": {
+                      "finish_reason": {
+                        "type": "string"
+                      },
+                      "index": {
+                        "type": "integer"
+                      },
+                      "message": {
+                        "type": "object",
+                        "required": [
+                          "content",
+                          "role"
+                        ],
+                        "properties": {
+                          "content": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "role": {
+                            "type": "string",
+                            "const": "assistant"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "created": {
+                  "type": "integer"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "model": {
+                  "type": "string"
+                },
+                "object": {
+                  "type": "string",
+                  "const": "chat.completion"
+                },
+                "system_fingerprint": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "usage": {
+                  "type": "object",
+                  "required": [
+                    "completion_tokens",
+                    "prompt_tokens",
+                    "total_tokens"
+                  ],
+                  "properties": {
+                    "completion_tokens": {
+                      "type": "integer"
+                    },
+                    "cost_flop": {
+                      "type": "number"
+                    },
+                    "gflops_used": {
+                      "type": "number"
+                    },
+                    "prompt_tokens": {
+                      "type": "integer"
+                    },
+                    "total_tokens": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "schema": {
+              "type": "object",
+              "required": [
+                "error",
+                "message"
+              ],
+              "properties": {
+                "details": {
+                  "type": "object"
+                },
+                "error": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            },
+            "ref": "BadRequest"
+          },
+          "402": {
+            "description": "Payment required",
+            "schema": {
+              "type": "object",
+              "required": [
+                "asset",
+                "destination",
+                "error",
+                "hash_lock",
+                "price",
+                "timeout_blocks"
+              ],
+              "properties": {
+                "asset": {
+                  "type": "string",
+                  "const": "FLOP"
+                },
+                "destination": {
+                  "type": "string"
+                },
+                "error": {
+                  "type": "string",
+                  "const": "payment_required"
+                },
+                "hash_lock": {
+                  "type": "string"
+                },
+                "instructions": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "number"
+                },
+                "timeout_blocks": {
+                  "type": "integer"
+                }
+              }
+            },
+            "ref": "PaymentRequired"
+          },
+          "404": {
+            "description": "Exact model slug is not advertised"
+          },
+          "429": {
+            "description": "Overloaded; includes Retry-After"
+          },
+          "503": {
+            "description": "Broker unavailable; includes Retry-After"
+          }
+        }
+      },
+      "POST /enroll/wallet": {
+        "request": {
+          "type": "object",
+          "required": [
+            "address",
+            "message",
+            "signature"
+          ],
+          "properties": {
+            "address": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            },
+            "signature": {
+              "type": "string"
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Existing allowance; bearer rotated (`Cache-Control: no-store`).",
+            "schema": {
+              "type": "object",
+              "required": [
+                "expires_at",
+                "key",
+                "model",
+                "remaining_quota"
+              ],
+              "properties": {
+                "expires_at": {
+                  "type": "integer"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "model": {
+                  "type": "string"
+                },
+                "remaining_quota": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "New allowance issued (`Cache-Control: no-store`).",
+            "schema": {
+              "type": "object",
+              "required": [
+                "expires_at",
+                "key",
+                "model",
+                "remaining_quota"
+              ],
+              "properties": {
+                "expires_at": {
+                  "type": "integer"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "model": {
+                  "type": "string"
+                },
+                "remaining_quota": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "schema": {
+              "type": "object",
+              "required": [
+                "error",
+                "message"
+              ],
+              "properties": {
+                "details": {
+                  "type": "object"
+                },
+                "error": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            },
+            "ref": "BadRequest"
+          },
+          "401": {
+            "description": "Unknown or mismatched challenge, invalid signature, or wrong genesis"
+          },
+          "402": {
+            "description": "Allowance exhausted (`devnet_allowance_exhausted`)"
+          },
+          "403": {
+            "description": "Unfunded account (`wallet_unfunded`, with faucet hint), or revoked/expired allowance"
+          },
+          "409": {
+            "description": "Challenge already used or expired"
+          },
+          "413": {
+            "description": "Request body above 4 KB"
+          },
+          "429": {
+            "description": "Enrollment rate limit for this client IP or verified wallet"
+          },
+          "503": {
+            "description": "`wallet_enrollment_cap_reached` means the shared rolling 24-hour wallet\ncount cap is full. `wallet_enrollment_credit_cap_reached` means a new\ngrant would exceed the rolling credit budget. Capacity returns as prior\nissuances age out. `wallet_enrollment_unavailable` is a\ndependency or internal failure, not evidence of a cap or reset time.\nA funded wallet and valid Hermes v2 challenge do not bypass either refusal.\nNo exact reset timestamp or Retry-After is supplied for these errors.\nKeep the same wallet; for persistent failures, open or update an access\nissue at https://github.com/flop-labs/network/issues with the public address,\nUTC time, endpoint, error code and client version, never bearer keys or seeds.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "error",
+                "message"
+              ],
+              "properties": {
+                "error": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "GET /enroll/wallet/challenge": {
+        "parameters": [
+          {
+            "name": "address",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "purpose",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hermes-tools-v1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Challenge to sign (`Cache-Control: no-store`).",
+            "schema": {
+              "type": "object",
+              "required": [
+                "expires_at",
+                "message",
+                "nonce"
+              ],
+              "properties": {
+                "expires_at": {
+                  "type": "integer"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "nonce": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "schema": {
+              "type": "object",
+              "required": [
+                "error",
+                "message"
+              ],
+              "properties": {
+                "details": {
+                  "type": "object"
+                },
+                "error": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            },
+            "ref": "BadRequest"
+          },
+          "429": {
+            "description": "Enrollment rate limit for this client IP"
+          },
+          "503": {
+            "description": "Chain unavailable or too many open challenges (`challenge_capacity`)"
+          }
+        }
+      },
+      "GET /enroll/wallet/offer": {
+        "parameters": [
+          {
+            "name": "purpose",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hermes-tools-v1"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A registry-backed live model with tools, max_tokens and at least 512 completion tokens.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "model",
+                "purpose",
+                "registry_model"
+              ],
+              "properties": {
+                "model": {
+                  "type": "string"
+                },
+                "purpose": {
+                  "type": "string",
+                  "enum": [
+                    "hermes-tools-v1"
+                  ]
+                },
+                "registry_model": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "schema": {
+              "type": "object",
+              "required": [
+                "error",
+                "message"
+              ],
+              "properties": {
+                "details": {
+                  "type": "object"
+                },
+                "error": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            },
+            "ref": "BadRequest"
+          },
+          "429": {
+            "description": "Enrollment rate limit for this client IP"
+          },
+          "503": {
+            "description": "No compatible live model or gateway unavailable."
+          }
+        }
+      },
+      "GET /keys/me": {
+        "responses": {
+          "200": {
+            "description": "Remaining quota plus scope when the credential is ephemeral.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "credential",
+                "expires_at",
+                "remaining_quota"
+              ],
+              "properties": {
+                "credential": {
+                  "type": "string",
+                  "enum": [
+                    "ephemeral",
+                    "owner"
+                  ]
+                },
+                "expires_at": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "remaining_quota": {
+                  "type": "number"
+                },
+                "scope": {
+                  "type": "object"
+                },
+                "uses_remaining": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired, or revoked credential"
+          }
+        }
+      },
+      "DELETE /keys/me": {
+        "responses": {
+          "204": {
+            "description": "Revoked"
+          },
+          "403": {
+            "description": "Owner credentials cannot use child self-revocation"
+          }
+        }
+      },
+      "GET /keys/me/receipts": {
+        "responses": {
+          "200": {
+            "description": "At most 20 recent receipts; never includes prompts or outputs."
+          }
+        }
+      },
+      "GET /keys/me/receipts/{request_id}": {
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,128}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current sanitized ledger observation; no credential, prompt or output content.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "channel_id",
+                "correlation_id",
+                "created_at",
+                "model",
+                "request_id",
+                "reserved_spend",
+                "response_status",
+                "settled_spend",
+                "settled_spend_raw",
+                "state",
+                "terminal_event"
+              ],
+              "properties": {
+                "channel_id": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "correlation_id": {
+                  "type": "string"
+                },
+                "created_at": {
+                  "type": "integer"
+                },
+                "model": {
+                  "type": "string"
+                },
+                "request_id": {
+                  "type": "string",
+                  "pattern": "^[\\x21-\\x7e]{1,128}$"
+                },
+                "reserved_spend": {
+                  "type": "number"
+                },
+                "response_status": {
+                  "type": [
+                    "integer",
+                    "null"
+                  ]
+                },
+                "settled_spend": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "settled_spend_raw": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "pattern": "^[0-9]+$"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "estimated",
+                    "released",
+                    "reserved",
+                    "settled"
+                  ]
+                },
+                "terminal_event": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request ID (invalid_request_id).",
+            "schema": {
+              "type": "object",
+              "required": [
+                "error",
+                "message"
+              ],
+              "properties": {
+                "error": {
+                  "type": "string",
+                  "enum": [
+                    "api_key_expired",
+                    "api_key_required",
+                    "api_key_revoked",
+                    "ephemeral_session_expired",
+                    "ephemeral_token_revoked",
+                    "invalid_api_key",
+                    "invalid_request_id",
+                    "receipt_not_found"
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing, invalid, expired or revoked credential or parent; recovery does not restore authority.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "error",
+                "message"
+              ],
+              "properties": {
+                "error": {
+                  "type": "string",
+                  "enum": [
+                    "api_key_expired",
+                    "api_key_required",
+                    "api_key_revoked",
+                    "ephemeral_session_expired",
+                    "ephemeral_token_revoked",
+                    "invalid_api_key",
+                    "invalid_request_id",
+                    "receipt_not_found"
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No retained request in this credential's scope (receipt_not_found); not proof that no paid work occurred.",
+            "schema": {
+              "type": "object",
+              "required": [
+                "error",
+                "message"
+              ],
+              "properties": {
+                "error": {
+                  "type": "string",
+                  "enum": [
+                    "api_key_expired",
+                    "api_key_required",
+                    "api_key_revoked",
+                    "ephemeral_session_expired",
+                    "ephemeral_token_revoked",
+                    "invalid_api_key",
+                    "invalid_request_id",
+                    "receipt_not_found"
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "GET /models": {
+        "parameters": [
+          {
+            "name": "availability",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ready",
+                "supported"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "output_modalities",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "supported_parameters",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of available models",
+            "schema": {
+              "type": "object",
+              "required": [
+                "data",
+                "links",
+                "total_count"
+              ],
+              "properties": {
+                "data": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "architecture",
+                      "canonical_slug",
+                      "context_length",
+                      "created",
+                      "id",
+                      "name",
+                      "pricing",
+                      "supported_parameters",
+                      "top_provider"
+                    ],
+                    "properties": {
+                      "architecture": {
+                        "type": "object",
+                        "required": [
+                          "input_modalities",
+                          "output_modalities"
+                        ],
+                        "properties": {
+                          "input_modalities": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "instruct_type": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "output_modalities": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "tokenizer": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "canonical_slug": {
+                        "type": "string"
+                      },
+                      "context_length": {
+                        "type": "integer"
+                      },
+                      "created": {
+                        "type": "integer"
+                      },
+                      "description": {
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "pricing": {
+                        "type": "object",
+                        "required": [
+                          "completion",
+                          "prompt"
+                        ],
+                        "properties": {
+                          "completion": {
+                            "type": "string"
+                          },
+                          "image": {
+                            "type": "string"
+                          },
+                          "input_cache_read": {
+                            "type": "string"
+                          },
+                          "internal_reasoning": {
+                            "type": "string"
+                          },
+                          "prompt": {
+                            "type": "string"
+                          },
+                          "request": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "supported_parameters": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "top_provider": {
+                        "type": "object",
+                        "required": [
+                          "context_length",
+                          "is_moderated",
+                          "max_completion_tokens"
+                        ],
+                        "properties": {
+                          "context_length": {
+                            "type": "integer"
+                          },
+                          "is_moderated": {
+                            "type": "boolean"
+                          },
+                          "max_completion_tokens": {
+                            "type": "integer"
+                          }
+                        }
+                      },
+                      "x-flop": {
+                        "type": "object",
+                        "properties": {
+                          "backend": {
+                            "type": "string"
+                          },
+                          "backend_model_name": {
+                            "type": "string"
+                          },
+                          "capacity_rule": {
+                            "type": "string"
+                          },
+                          "capacity_tpm": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ]
+                          },
+                          "datacenters": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "country_code"
+                              ],
+                              "properties": {
+                                "country_code": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "decode_policy": {
+                            "type": "string"
+                          },
+                          "decode_policy_hash": {
+                            "type": "string"
+                          },
+                          "measurements": {
+                            "type": "object",
+                            "properties": {
+                              "capacity_tpm": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "expires_at": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "observed_at": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "provenance": {
+                                    "type": "string"
+                                  },
+                                  "rule": {
+                                    "type": "string"
+                                  },
+                                  "sample_count": {
+                                    "type": [
+                                      "integer",
+                                      "null"
+                                    ]
+                                  },
+                                  "unit": {
+                                    "type": "string"
+                                  },
+                                  "value": {
+                                    "type": "integer"
+                                  }
+                                }
+                              },
+                              "latency_ms": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "quality": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              },
+                              "throughput_tokens_per_second": {
+                                "type": [
+                                  "number",
+                                  "null"
+                                ]
+                              }
+                            }
+                          },
+                          "model_hash": {
+                            "type": "string"
+                          },
+                          "precision": {
+                            "type": "integer"
+                          },
+                          "precision_detail": {
+                            "type": "object",
+                            "properties": {
+                              "activations": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "kv_cache": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "weights": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              }
+                            }
+                          },
+                          "price_sources": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "required": [
+                                "effective_at",
+                                "expires_at",
+                                "miner_address",
+                                "source",
+                                "version"
+                              ],
+                              "properties": {
+                                "effective_at": {
+                                  "type": "string"
+                                },
+                                "expires_at": {
+                                  "type": "string"
+                                },
+                                "flop_per_gn": {
+                                  "type": "string"
+                                },
+                                "flop_usd": {
+                                  "type": "string"
+                                },
+                                "gn_per_completion_token": {
+                                  "type": "string"
+                                },
+                                "gn_per_prompt_token": {
+                                  "type": "string"
+                                },
+                                "miner_address": {
+                                  "type": "string"
+                                },
+                                "ratified_at": {
+                                  "type": "string"
+                                },
+                                "rounding": {
+                                  "type": "object",
+                                  "required": [
+                                    "decimal_places",
+                                    "mode"
+                                  ],
+                                  "properties": {
+                                    "decimal_places": {
+                                      "type": "integer"
+                                    },
+                                    "mode": {
+                                      "type": "string",
+                                      "enum": [
+                                        "ceil"
+                                      ]
+                                    }
+                                  }
+                                },
+                                "source": {
+                                  "type": "string"
+                                },
+                                "version": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          },
+                          "quantization": {
+                            "type": "string"
+                          },
+                          "registry_model": {
+                            "type": "string"
+                          },
+                          "registry_precision": {
+                            "type": "string",
+                            "enum": [
+                              "BF16",
+                              "FP16",
+                              "FP32",
+                              "INT4",
+                              "INT8",
+                              "Mixed"
+                            ]
+                          },
+                          "registry_version": {
+                            "type": [
+                              "string",
+                              "integer"
+                            ]
+                          },
+                          "serving_profile": {
+                            "type": "object",
+                            "required": [
+                              "chat_profile",
+                              "max_model_len",
+                              "max_output_tokens",
+                              "tool_parser",
+                              "version"
+                            ],
+                            "properties": {
+                              "chat_profile": {
+                                "type": "string"
+                              },
+                              "max_model_len": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "max_output_tokens": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "tool_parser": {
+                                "type": "string",
+                                "enum": [
+                                  "hermes",
+                                  "none",
+                                  "qwen3_xml"
+                                ]
+                              },
+                              "version": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "links": {
+                  "type": "object",
+                  "required": [
+                    "next"
+                  ],
+                  "properties": {
+                    "next": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "total_count": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment required",
+            "schema": {
+              "type": "object",
+              "required": [
+                "asset",
+                "destination",
+                "error",
+                "hash_lock",
+                "price",
+                "timeout_blocks"
+              ],
+              "properties": {
+                "asset": {
+                  "type": "string",
+                  "const": "FLOP"
+                },
+                "destination": {
+                  "type": "string"
+                },
+                "error": {
+                  "type": "string",
+                  "const": "payment_required"
+                },
+                "hash_lock": {
+                  "type": "string"
+                },
+                "instructions": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "number"
+                },
+                "timeout_blocks": {
+                  "type": "integer"
+                }
+              }
+            },
+            "ref": "PaymentRequired"
+          }
+        }
+      },
+      "GET /models/capabilities": {
+        "responses": {
+          "200": {
+            "description": "List of capabilities",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "data": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "models": {
+                        "type": "integer"
+                      },
+                      "name": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "object": {
+                  "type": "string",
+                  "const": "list"
+                }
+              }
+            }
+          }
+        }
+      },
+      "POST /models/discover": {
+        "request": {
+          "type": "object",
+          "required": [
+            "prompt"
+          ],
+          "properties": {
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "max_cost_flop": {
+              "type": "number"
+            },
+            "min_quality": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "prompt": {
+              "type": "string"
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Matching ready models and estimate assumptions",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "inferred_capability": {
+                  "type": "string"
+                },
+                "models": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "estimated_cost_flop": {
+                        "type": "number"
+                      },
+                      "estimated_input_tokens": {
+                        "type": "integer"
+                      },
+                      "estimated_output_tokens": {
+                        "type": "integer"
+                      },
+                      "model_id": {
+                        "type": "string"
+                      },
+                      "reason": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "recommended": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "POST /models/estimate": {
+        "request": {
+          "type": "object",
+          "required": [
+            "model"
+          ],
+          "properties": {
+            "max_tokens": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "messages": {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            },
+            "model": {
+              "type": "string"
+            },
+            "prompt": {
+              "type": "string"
+            }
+          },
+          "oneOf": [
+            {
+              "required": [
+                "prompt"
+              ]
+            },
+            {
+              "required": [
+                "messages"
+              ]
+            }
+          ]
+        },
+        "responses": {
+          "200": {
+            "description": "Cost estimate",
+            "schema": {
+              "type": "object",
+              "properties": {
+                "available_miners": {
+                  "type": "integer"
+                },
+                "estimated_cost_flop": {
+                  "type": "number"
+                },
+                "estimated_gflops": {
+                  "type": "number"
+                },
+                "estimated_input_tokens": {
+                  "type": "integer"
+                },
+                "estimated_latency_blocks": {
+                  "type": "integer"
+                },
+                "estimated_output_tokens": {
+                  "type": "integer"
+                },
+                "estimated_total_tokens": {
+                  "type": "integer"
+                },
+                "model": {
+                  "type": "string"
+                },
+                "recommended_payment": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "schema": {
+              "type": "object",
+              "required": [
+                "error",
+                "message"
+              ],
+              "properties": {
+                "details": {
+                  "type": "object"
+                },
+                "error": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            },
+            "ref": "BadRequest"
+          }
+        }
+      },
+      "GET /models/{model_id}": {
+        "parameters": [
+          {
+            "name": "model_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Model details",
+            "schema": {
+              "type": "object",
+              "required": [
+                "data"
+              ],
+              "properties": {
+                "data": {
+                  "type": "object",
+                  "required": [
+                    "architecture",
+                    "canonical_slug",
+                    "context_length",
+                    "created",
+                    "id",
+                    "name",
+                    "pricing",
+                    "supported_parameters",
+                    "top_provider"
+                  ],
+                  "properties": {
+                    "architecture": {
+                      "type": "object",
+                      "required": [
+                        "input_modalities",
+                        "output_modalities"
+                      ],
+                      "properties": {
+                        "input_modalities": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "instruct_type": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "output_modalities": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "tokenizer": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "canonical_slug": {
+                      "type": "string"
+                    },
+                    "context_length": {
+                      "type": "integer"
+                    },
+                    "created": {
+                      "type": "integer"
+                    },
+                    "description": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "pricing": {
+                      "type": "object",
+                      "required": [
+                        "completion",
+                        "prompt"
+                      ],
+                      "properties": {
+                        "completion": {
+                          "type": "string"
+                        },
+                        "image": {
+                          "type": "string"
+                        },
+                        "input_cache_read": {
+                          "type": "string"
+                        },
+                        "internal_reasoning": {
+                          "type": "string"
+                        },
+                        "prompt": {
+                          "type": "string"
+                        },
+                        "request": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "supported_parameters": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "top_provider": {
+                      "type": "object",
+                      "required": [
+                        "context_length",
+                        "is_moderated",
+                        "max_completion_tokens"
+                      ],
+                      "properties": {
+                        "context_length": {
+                          "type": "integer"
+                        },
+                        "is_moderated": {
+                          "type": "boolean"
+                        },
+                        "max_completion_tokens": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "x-flop": {
+                      "type": "object",
+                      "properties": {
+                        "backend": {
+                          "type": "string"
+                        },
+                        "backend_model_name": {
+                          "type": "string"
+                        },
+                        "capacity_rule": {
+                          "type": "string"
+                        },
+                        "capacity_tpm": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "datacenters": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "country_code"
+                            ],
+                            "properties": {
+                              "country_code": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "decode_policy": {
+                          "type": "string"
+                        },
+                        "decode_policy_hash": {
+                          "type": "string"
+                        },
+                        "measurements": {
+                          "type": "object",
+                          "properties": {
+                            "capacity_tpm": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "expires_at": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "observed_at": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ]
+                                },
+                                "provenance": {
+                                  "type": "string"
+                                },
+                                "rule": {
+                                  "type": "string"
+                                },
+                                "sample_count": {
+                                  "type": [
+                                    "integer",
+                                    "null"
+                                  ]
+                                },
+                                "unit": {
+                                  "type": "string"
+                                },
+                                "value": {
+                                  "type": "integer"
+                                }
+                              }
+                            },
+                            "latency_ms": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "quality": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            },
+                            "throughput_tokens_per_second": {
+                              "type": [
+                                "number",
+                                "null"
+                              ]
+                            }
+                          }
+                        },
+                        "model_hash": {
+                          "type": "string"
+                        },
+                        "precision": {
+                          "type": "integer"
+                        },
+                        "precision_detail": {
+                          "type": "object",
+                          "properties": {
+                            "activations": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "kv_cache": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "weights": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            }
+                          }
+                        },
+                        "price_sources": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "effective_at",
+                              "expires_at",
+                              "miner_address",
+                              "source",
+                              "version"
+                            ],
+                            "properties": {
+                              "effective_at": {
+                                "type": "string"
+                              },
+                              "expires_at": {
+                                "type": "string"
+                              },
+                              "flop_per_gn": {
+                                "type": "string"
+                              },
+                              "flop_usd": {
+                                "type": "string"
+                              },
+                              "gn_per_completion_token": {
+                                "type": "string"
+                              },
+                              "gn_per_prompt_token": {
+                                "type": "string"
+                              },
+                              "miner_address": {
+                                "type": "string"
+                              },
+                              "ratified_at": {
+                                "type": "string"
+                              },
+                              "rounding": {
+                                "type": "object",
+                                "required": [
+                                  "decimal_places",
+                                  "mode"
+                                ],
+                                "properties": {
+                                  "decimal_places": {
+                                    "type": "integer"
+                                  },
+                                  "mode": {
+                                    "type": "string",
+                                    "enum": [
+                                      "ceil"
+                                    ]
+                                  }
+                                }
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "version": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "quantization": {
+                          "type": "string"
+                        },
+                        "registry_model": {
+                          "type": "string"
+                        },
+                        "registry_precision": {
+                          "type": "string",
+                          "enum": [
+                            "BF16",
+                            "FP16",
+                            "FP32",
+                            "INT4",
+                            "INT8",
+                            "Mixed"
+                          ]
+                        },
+                        "registry_version": {
+                          "type": [
+                            "string",
+                            "integer"
+                          ]
+                        },
+                        "serving_profile": {
+                          "type": "object",
+                          "required": [
+                            "chat_profile",
+                            "max_model_len",
+                            "max_output_tokens",
+                            "tool_parser",
+                            "version"
+                          ],
+                          "properties": {
+                            "chat_profile": {
+                              "type": "string"
+                            },
+                            "max_model_len": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "max_output_tokens": {
+                              "type": "integer",
+                              "minimum": 1
+                            },
+                            "tool_parser": {
+                              "type": "string",
+                              "enum": [
+                                "hermes",
+                                "none",
+                                "qwen3_xml"
+                              ]
+                            },
+                            "version": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found",
+            "schema": {
+              "type": "object",
+              "required": [
+                "error",
+                "message"
+              ],
+              "properties": {
+                "details": {
+                  "type": "object"
+                },
+                "error": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            },
+            "ref": "NotFound"
+          }
+        }
+      }
+    },
+    "errors": {
+      "types": {
+        "ErrorResponse": {
+          "type": "object",
+          "required": [
+            "error",
+            "message"
+          ],
+          "properties": {
+            "details": {
+              "type": "object"
+            },
+            "error": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          }
+        },
+        "ChatCompletionStreamError": {
+          "type": "object",
+          "required": [
+            "error"
+          ],
+          "properties": {
+            "error": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "required": [
+                    "code",
+                    "message",
+                    "type"
+                  ],
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "type": {
+                      "type": "string"
+                    }
+                  }
+                },
+                {
+                  "type": "string",
+                  "const": "ephemeral_session_expired"
+                }
+              ]
+            },
+            "message": {
+              "type": "string"
+            },
+            "request_id": {
+              "type": "string"
+            },
+            "retry_after": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "usage": {
+              "type": "object",
+              "required": [
+                "completion_tokens",
+                "prompt_tokens",
+                "total_tokens"
+              ],
+              "properties": {
+                "completion_tokens": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "prompt_tokens": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "total_tokens": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            },
+            "x_flop_usage_source": {
+              "type": "string",
+              "const": "estimated"
+            }
+          },
+          "dependentRequired": {
+            "usage": [
+              "x_flop_usage_source"
+            ],
+            "x_flop_usage_source": [
+              "usage"
+            ]
+          }
+        },
+        "CredentialReceiptError": {
+          "type": "object",
+          "required": [
+            "error",
+            "message"
+          ],
+          "properties": {
+            "error": {
+              "type": "string",
+              "enum": [
+                "api_key_expired",
+                "api_key_required",
+                "api_key_revoked",
+                "ephemeral_session_expired",
+                "ephemeral_token_revoked",
+                "invalid_api_key",
+                "invalid_request_id",
+                "receipt_not_found"
+              ]
+            },
+            "message": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "codes": [
+        "api_key_expired",
+        "api_key_required",
+        "api_key_revoked",
+        "ephemeral_session_expired",
+        "ephemeral_token_revoked",
+        "invalid_api_key",
+        "invalid_request_id",
+        "receipt_not_found"
+      ]
+    }
+  }
+}

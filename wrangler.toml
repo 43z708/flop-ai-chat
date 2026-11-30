@@ -1,0 +1,23 @@
+# Cloudflare Workers with static assets only (no Worker script), deployed by Workers Builds (Git integration).
+# The build and deploy commands are set on the dashboard (docs/deploy.md). wrangler is a pinned devDependency.
+name = "flop-ai-chat"
+compatibility_date = "2026-11-01"
+
+# Serve the app only on flop.kiyo-tech.com. The same app on another origin would split passkeys and stored
+# data, so the workers.dev URL and preview URLs are turned off here rather than left to the dashboard.
+workers_dev = false
+preview_urls = false
+
+# Do not send wrangler's usage data to Cloudflare.
+send_metrics = false
+
+[[routes]]
+pattern = "flop.kiyo-tech.com"
+custom_domain = true
+
+[assets]
+directory = "./dist"
+# There is no 404.html, so an unknown path gets a plain 404. (Pages would have served index.html with 200.)
+not_found_handling = "none"
+# The default, written out: /guide redirects to /guide/, which serves guide/index.html (as Pages did).
+html_handling = "auto-trailing-slash"

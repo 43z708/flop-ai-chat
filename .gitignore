@@ -1,0 +1,19 @@
+node_modules/
+dist/
+dist-e2e-devnet/
+.astro/
+.vitest/
+.env
+.env.*
+!.env.example
+.wrangler/
+.dev.vars
+test-results/
+playwright-report/
+# Per-machine approval mark (live-check; holds the hash of the script and the prompt) and similar. Do not commit
+.claude/state/
+# Temporary file for checking the deployed files
+dist-manifest.txt
+manifest/
+# Local design-tool state (hallmark); not committed
+.hallmark/

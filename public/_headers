@@ -1,0 +1,8 @@
+# Start Strict-Transport-Security with a short value (1 day) and extend it step by step after launch if nothing breaks. No preload
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://faucet.flop.network https://testnet.flop.network wss://testnet.flop.network https://tn-miner-001-web.0xmakase.co.jp https://tn-miner-003-web.0xmakase.co.jp https://tn-miner-006-web.0xmakase.co.jp https://tn-miner-010-web.0xmakase.co.jp https://tn-miner-012-web.0xmakase.co.jp https://api.duckduckgo.com https://en.wikipedia.org https://ja.wikipedia.org https://api.frankfurter.dev https://api.github.com https://r.jina.ai https://api.open-meteo.com https://geocoding-api.open-meteo.com https://api.coingecko.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Content-Type-Options: nosniff
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), publickey-credentials-create=(self), publickey-credentials-get=(self)
+  Cross-Origin-Opener-Policy: same-origin
+  Strict-Transport-Security: max-age=86400; includeSubDomains

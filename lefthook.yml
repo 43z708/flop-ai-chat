@@ -1,0 +1,12 @@
+# Enable with `lefthook install` after git is set up (lefthook is not a devDependency; install it yourself).
+# Until then, run scripts/verify.sh --fast directly.
+pre-commit:
+  commands:
+    verify-fast:
+      # Trailing whitespace, conflict markers, lockfile sources, types, unit tests, build (no E2E)
+      run: ./scripts/verify.sh --fast
+pre-push:
+  commands:
+    verify:
+      # CI runs all of E2E on every PR
+      run: ./scripts/verify.sh --fast

@@ -1,0 +1,25 @@
+# Not formatted, on purpose (reasons in docs/conventions.md, "Formatting").
+# Generated, vendored, or verbatim-copied files
+package-lock.json
+LICENSE
+NOTICE
+THIRD_PARTY_LICENSES
+docs/flop/upstream-snapshot.json
+docs/flop/openapi-snapshot.json
+# Build output
+dist/
+dist-e2e-devnet/
+# Local wrangler dev output (scripts in .wrangler/tmp)
+.wrangler/
+.astro/
+node_modules/
+test-results/
+playwright-report/
+# Check records written by the wording-polish skill (yomiyasu); not committed
+.yomiyasu/
+# Markdown: CJK tables and prose are hand-aligned; reformatting adds churn and no value
+*.md
+# CSS: written compactly (one rule per line). Prettier would expand all of it, and there is no CSS linter to pair it with
+*.css
+# Local design-tool state (hallmark); not committed
+.hallmark/

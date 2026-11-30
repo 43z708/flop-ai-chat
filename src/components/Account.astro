@@ -1,0 +1,310 @@
+---
+// Site-wide login (account display in the header and the login dialog).
+// Policy: this site never holds the secret key (AGENTS.md Critical rule 1, docs/architecture.md, "Login and keys").
+import { clientStrings, t, type Locale, type UiKey } from '../i18n/ui';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const s = (k: UiKey) => t(locale, k);
+---
+
+<div class="account" data-account data-locale={locale} data-strings={JSON.stringify(clientStrings(locale))}>
+  <button class="btn btn--small" type="button" data-open-login="choose" data-el="acct-login">
+    {s('acct.start')}
+  </button>
+  <details class="account__menu" data-el="acct-menu" hidden>
+    <summary class="account__chip">
+      <span class="account__dot" aria-hidden="true"></span>
+      <span class="sr-only">{s('acct.menu')}</span>
+      <code data-el="acct-short"></code>
+    </summary>
+    <div class="account__panel">
+      <p class="account__k" data-el="acct-wallet-k" hidden>
+        {s('acct.wallet')}
+      </p>
+      <p data-el="acct-wallet" hidden></p>
+      <p class="account__k">{s('acct.address')}</p>
+      <code class="account__addr" data-el="acct-address"></code>
+      <div class="row">
+        <button class="btn btn--quiet btn--small" type="button" data-el="acct-copy">
+          {s('id.copyAddress')}
+        </button>
+        <span class="status" data-el="acct-copy-status" aria-live="polite"></span>
+      </div>
+      <p class="account__k">{s('acct.balance')}</p>
+      <div class="account__balance">
+        <p data-el="acct-balance">—</p>
+        <button class="btn btn--quiet btn--small" type="button" data-el="acct-faucet">
+          {s('faucet.request')}
+        </button>
+      </div>
+      <p class="status" data-el="acct-faucet-status" aria-live="polite"></p>
+      <p class="hint" data-el="acct-expiry"></p>
+      <p class="warn" data-el="acct-memory" hidden>
+        {s('acct.memoryOnly')}
+      </p>
+      <p class="hint">{s('acct.promiseShort')}</p>
+      <div class="account__actions">
+        <button class="btn btn--quiet btn--small" type="button" data-open-login="passkey-setup" data-el="acct-passkey">
+          {s('acct.addPasskey')}
+        </button>
+        <button class="btn btn--quiet btn--small" type="button" data-el="acct-forget-passkey" hidden>
+          {s('acct.forgetPasskey')}
+        </button>
+        <button class="btn btn--quiet btn--small" type="button" data-el="acct-clear-history">
+          {s('acct.clearHistory')}
+        </button>
+        <button class="btn btn--quiet btn--small" type="button" data-el="acct-logout">
+          {s('acct.logout')}
+        </button>
+      </div>
+      <p class="hint" data-el="acct-disconnect-note" hidden></p>
+      <p class="status" data-el="acct-clear-status" aria-live="polite"></p>
+    </div>
+  </details>
+</div>
+
+<dialog class="dlg login" data-el="login-dialog" aria-labelledby="login-title">
+  <div class="dlg__head">
+    <button class="dlg__back" type="button" data-act="back" data-el="login-back" aria-label={s('acct.back')} hidden>
+      ←
+    </button>
+    <h2 id="login-title" data-el="login-title" tabindex="-1">
+      {s('acct.title')}
+    </h2>
+    <button class="dlg__x" type="button" data-el="login-close" aria-label={s('acct.close')}>
+      ×
+    </button>
+  </div>
+
+  <ol class="login__steps" data-el="login-steps" aria-label={s('acct.stepsLabel')} hidden>
+    <li data-for="save">
+      <b aria-hidden="true">1</b>
+      {s('acct.stepSave')}
+    </li>
+    <li data-for="confirm">
+      <b aria-hidden="true">2</b>
+      {s('acct.stepConfirm')}
+    </li>
+  </ol>
+
+  <div data-step="choose">
+    <p>{s('acct.lead')}</p>
+    {/* Two ways in: a new key, or one the user already has. A way back this browser remembers (passkey, last wallet) sits on top */}
+    <ul class="login__rows" data-el="entry-rows">
+      <li data-el="passkey-row" hidden>
+        <button class="login__row" type="button" data-act="passkey">
+          <b>{s('acct.withPasskey')}</b>
+          <span>{s('acct.withPasskeyNote')}</span>
+        </button>
+      </li>
+      <li data-el="create-row">
+        <button class="login__row" type="button" data-act="create">
+          <b>{s('acct.create')}</b>
+          <span>{s('acct.createNote')}</span>
+        </button>
+      </li>
+      <li>
+        <button class="login__row" type="button" data-act="existing" data-el="existing-row">
+          <b>{s('acct.existing')}</b>
+          <span>{s('acct.existingNote')}</span>
+        </button>
+      </li>
+    </ul>
+    <p class="login__promise">{s('acct.promise')}</p>
+  </div>
+
+  <div data-step="existing" hidden>
+    <ul class="login__rows" data-el="existing-rows">
+      <li data-el="no-wallet-row" hidden>
+        <button class="login__row" type="button" data-act="wallets" data-el="want-wallet">
+          <b>{s('acct.noWallet')}</b>
+          <span>{s('acct.noWalletNote')}</span>
+        </button>
+      </li>
+      <li data-el="paste-row">
+        <button class="login__row" type="button" data-act="goto-paste">
+          <b>{s('acct.withKey')}</b>
+          <span>{s('acct.withKeyNote')}</span>
+        </button>
+      </li>
+    </ul>
+    <p class="login__promise">{s('acct.promise')}</p>
+  </div>
+
+  <template data-el="wallet-row-tpl">
+    <li>
+      <button class="login__row" type="button" data-act="wallet">
+        <b></b>
+        <span></span>
+      </button>
+    </li>
+  </template>
+
+  <div data-step="wallet" hidden>
+    <p data-el="wallet-wait" aria-live="polite"></p>
+    {/* Every way through a wallet passes here (one account is used without the picker): say it before the wallet asks */}
+    <p class="hint">{s('acct.testAccountNote')}</p>
+    <p class="hint" data-el="wallet-hint" hidden></p>
+    <p class="error" data-el="wallet-error" role="alert"></p>
+    <div class="row">
+      <button class="btn" type="button" data-act="wallet-retry" data-el="wallet-retry" hidden>
+        {s('acct.walletRetry')}
+      </button>
+      <button class="btn btn--quiet" type="button" data-act="back" data-el="wallet-cancel">
+        {s('acct.walletStop')}
+      </button>
+    </div>
+  </div>
+
+  <div data-step="accounts" hidden>
+    <p>{s('acct.pickAccountLead')}</p>
+    <ul class="login__rows" data-el="account-rows"></ul>
+    <p class="hint" data-el="unusable-note" hidden>
+      {s('acct.unusableNote')}
+    </p>
+    <p class="hint">{s('acct.testAccountNote')}</p>
+  </div>
+
+  <div data-step="wallets" hidden>
+    <p data-el="wallets-lead">{s('acct.walletsLead')}</p>
+    <ul class="login__rows" data-el="install-rows"></ul>
+    <p class="hint" data-el="wallets-note">
+      {s('acct.walletsNote')}
+    </p>
+  </div>
+
+  <form data-step="paste" hidden>
+    <p data-el="paste-lead">{s('acct.pasteLead')}</p>
+    <label for="login-key">{s('id.keyLabel')}</label>
+    <input
+      id="login-key"
+      name="key"
+      class="secret"
+      type="text"
+      autocomplete="off"
+      autocapitalize="off"
+      autocorrect="off"
+      spellcheck="false"
+      data-1p-ignore
+      data-lpignore="true"
+      data-bwignore
+      data-protonpass-ignore
+      data-form-type="other"
+    />
+    <p class="hint">{s('id.keyWarn')}</p>
+    <p class="hint">{s('id.keyNoSave')}</p>
+    <p class="error" data-el="paste-error" role="alert"></p>
+    <div class="row">
+      <button class="btn" type="submit" data-el="paste-submit">
+        {s('acct.loginBtn')}
+      </button>
+      <button class="btn btn--quiet" type="button" data-act="back">
+        {s('acct.back')}
+      </button>
+    </div>
+    <p class="login__promise">{s('acct.promiseLogin')}</p>
+  </form>
+
+  <div data-step="save" hidden>
+    <p>{s('acct.saveLead')}</p>
+    <code class="login__key" data-el="new-key"></code>
+    <div class="row">
+      <button class="btn btn--quiet btn--small" type="button" data-act="copy-key">
+        {s('id.copyKey')}
+      </button>
+      <button class="btn btn--quiet btn--small" type="button" data-act="download-key">
+        {s('acct.download')}
+      </button>
+      <span class="status" data-el="save-status" aria-live="polite"></span>
+    </div>
+    <ul class="login__rules">
+      <li>{s('acct.saveRule1')}</li>
+      <li class="login__rule--key">{s('acct.saveRule2')}</li>
+      <li>{s('acct.saveRule3')}</li>
+    </ul>
+    <label class="check">
+      <input type="checkbox" data-el="saved-check" disabled />
+      <span>{s('acct.savedCheck')}</span>
+    </label>
+    <p class="hint" data-el="saved-hint">
+      {s('acct.savedHint')}
+    </p>
+    <div class="row">
+      <button class="btn" type="button" data-act="goto-confirm" data-el="save-next" disabled>
+        {s('acct.next')}
+      </button>
+      <button class="btn btn--quiet" type="button" data-act="cancel-create">
+        {s('acct.cancel')}
+      </button>
+    </div>
+  </div>
+
+  <form data-step="confirm" hidden>
+    <p>{s('acct.confirmLead')}</p>
+    <label for="confirm-key">{s('id.keyLabel')}</label>
+    <input
+      id="confirm-key"
+      name="confirm-key"
+      class="secret"
+      type="text"
+      autocomplete="off"
+      autocapitalize="off"
+      autocorrect="off"
+      spellcheck="false"
+      data-1p-ignore
+      data-lpignore="true"
+      data-bwignore
+      data-protonpass-ignore
+      data-form-type="other"
+    />
+    <p class="hint">{s('id.keyNoSave')}</p>
+    <p class="error" data-el="confirm-error" role="alert"></p>
+    <div class="row">
+      <button class="btn" type="submit">
+        {s('acct.confirmBtn')}
+      </button>
+      <button class="btn btn--quiet" type="button" data-act="goto-save">
+        {s('acct.back')}
+      </button>
+    </div>
+  </form>
+
+  <div data-step="passkey-offer" hidden>
+    <p>{s('acct.passkeyLead')}</p>
+    <p class="hint">{s('acct.passkeyNote')}</p>
+    <p class="error" data-el="passkey-error" role="alert"></p>
+    <div class="row">
+      <button class="btn" type="button" data-act="register-passkey">
+        {s('acct.passkeySetup')}
+      </button>
+      <button class="btn btn--quiet" type="button" data-act="skip-passkey">
+        {s('acct.passkeySkip')}
+      </button>
+    </div>
+  </div>
+
+  <div data-step="done" hidden>
+    <p data-el="done-text"></p>
+    <div class="row">
+      <button class="btn" type="button" data-act="close">
+        {s('acct.done')}
+      </button>
+    </div>
+  </div>
+
+  <p class="error" data-el="login-error" role="alert"></p>
+</dialog>
+
+<script>
+  // Keyboard-aware height tracking (viewport.ts) is bundled into this script, which appears on every page. A tiny standalone script would be inlined by Astro and break the CSP script-src 'self'
+  import { watchViewport } from '../scripts/viewport';
+  import { mountAccount } from '../scripts/account';
+  watchViewport();
+  const account = document.querySelector<HTMLElement>('[data-account]');
+  const dialog = document.querySelector<HTMLDialogElement>('[data-el="login-dialog"]');
+  if (!account || !dialog) throw new Error('account: missing element');
+  mountAccount(account, dialog);
+</script>

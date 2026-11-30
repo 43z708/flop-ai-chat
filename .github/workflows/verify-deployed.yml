@@ -1,0 +1,76 @@
+# Checks daily that the served site (production) matches the manifest built by the CI on main (GET only).
+#   1. Read the served commit from the production footer
+#   2. Fetch the dist-manifest that the CI for that commit (the manifest job in ci.yml) stored, and verify its attestation
+#   3. Use scripts/verify-deployed.sh to compare the SHA-256 and response headers of each production file
+# It also checks that the Expires of security.txt is not within 30 days.
+# The production check (deployed) runs only when the repository variable SITE_LIVE is true. The security.txt expiry check always runs.
+# Either failure is reported as a workflow failure (no issue is opened, so that the workflow needs no write permission).
+# Limit: it only confirms a match at one point in time; it does not guarantee what each page load serves (docs/security-model.md).
+# A schedule on a public repository stops after 60 days without activity. If it stops, re-enable it by hand from Actions.
+name: verify-deployed
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security-txt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: ./scripts/check-security-txt.sh public/.well-known/security.txt 30
+
+  deployed:
+    # There is no production before launch, so run only when the repository variable SITE_LIVE is true (set it to true at launch; docs/deploy.md)
+    if: ${{ vars.SITE_LIVE == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read # Fetch the artifact (dist-manifest) of ci.yml
+      attestations: read # Verify the attestation
+    env:
+      SITE: https://flop.kiyo-tech.com
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Read the deployed commit from the footer
+        id: commit
+        run: |
+          sha=$(curl -fsS --max-time 30 "$SITE/" | grep -oE 'flop-ai-chat/commit/[0-9a-f]{40}' | head -1 | cut -d/ -f3 || true)
+          if [[ ! "$sha" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::cannot read the commit from the footer (not launched yet, or the footer format changed)"
+            exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "deployed commit: $sha"
+      - name: Download the manifest built by CI for that commit
+        env:
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          run_id=$(gh run list --repo "$REPO" --workflow ci.yml --event push --branch main --commit "$SHA" --status success --json databaseId --jq '.[0].databaseId')
+          if [[ -z "$run_id" || "$run_id" == null ]]; then
+            echo "::error::no successful CI run (push, main) for commit $SHA"
+            exit 1
+          fi
+          gh run download "$run_id" --repo "$REPO" --name dist-manifest --dir manifest
+      - name: Verify the attestation of the manifest
+        run: gh attestation verify manifest/dist-manifest.txt --repo "$REPO" --signer-workflow "$REPO/.github/workflows/ci.yml" --source-ref refs/heads/main
+      - name: Compare the deployed site with the manifest
+        env:
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          # Expected headers come from public/_headers at the served commit (no false alarm when main has moved ahead)
+          git show "$SHA:public/_headers" > headers-at-deployed.txt
+          ./scripts/verify-deployed.sh "$SITE" manifest/dist-manifest.txt --headers-file headers-at-deployed.txt

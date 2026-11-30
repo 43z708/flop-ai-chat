@@ -1,0 +1,36 @@
+# Checks that the PR title follows the Conventional Commits format. With squash merge, the title becomes the commit subject
+# (docs/conventions.md, "Commits and pull requests").
+# Kept separate from ci.yml so that editing the title or body (edited) does not cancel and restart the heavy verify run.
+# No checkout, no external Actions, no secrets. The title is passed through an environment variable, never embedded in the script body.
+# Bots (Dependabot) are not excluded. Dependabot titles get the same format from commit-message in dependabot.yml.
+# scripts/pr-title.test.mjs reads the regular expression and checks it against examples.
+name: pr-title
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-title-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pr-title:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the PR title (Conventional Commits)
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          re='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: [^ ].*$'
+          if [[ ${#PR_TITLE} -le 100 && "$PR_TITLE" =~ $re ]]; then
+            echo "PR title OK"
+          else
+            echo "The PR title must look like 'type(scope): summary' (100 characters at most). See docs/conventions.md." >&2
+            exit 1
+          fi

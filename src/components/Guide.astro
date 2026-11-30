@@ -1,0 +1,228 @@
+---
+// Guide page body. Shared by en / ja. Facts (dates, credit amounts) must match the sources and confirmation dates in docs/flop/.
+import { REPO_URL } from '../lib/site';
+import { NETWORK } from '../lib/flop/network';
+import { localePath, t, type Locale, type UiKey } from '../i18n/ui';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const s = (k: UiKey) => t(locale, k);
+
+const sections = [
+  { id: 'flop', title: 'guide.flop.title' },
+  { id: 'site', title: 'guide.site.title' },
+  { id: 'about', title: 'guide.about.title' },
+  { id: 'start', title: 'guide.start.title' },
+  { id: 'allowance', title: 'guide.allow.title' },
+  { id: 'keys', title: 'guide.keys.title' },
+  { id: 'faq', title: 'guide.faq.title' },
+  { id: 'trouble', title: 'guide.trouble.title' },
+  { id: 'glossary', title: 'guide.gloss.title' },
+  { id: 'links', title: 'guide.links.title' },
+] as const satisfies ReadonlyArray<{ id: string; title: UiKey }>;
+
+const faqs = [1, 2, 3, 4, 5] as const;
+
+// Terms explained in the glossary (keys guide.gloss.<term>.t and .d), in reading order
+const terms = [
+  'inference',
+  'signature',
+  'secretkey',
+  'address',
+  'didkey',
+  'miner',
+  'validator',
+  'gateway',
+  'faucet',
+  'testnet',
+  'credits',
+] as const;
+
+// Official FLOP links (reachability confirmed with GET on 2026-11-12)
+const links = [
+  { href: 'https://flop.finance/', label: 'guide.links.finance' },
+  { href: 'https://flop.network/', label: 'guide.links.network' },
+  { href: 'https://docs.flop.network/', label: 'guide.links.docs' },
+  { href: `${NETWORK.explorer}/`, label: 'guide.links.explorer' },
+  { href: 'https://x.com/flop_labs', label: 'guide.links.x' },
+  { href: 'https://github.com/flop-labs/network', label: 'guide.links.github' },
+  { href: 'https://github.com/flop-labs/network/issues', label: 'guide.links.issues' },
+] as const satisfies ReadonlyArray<{ href: string; label: UiKey }>;
+const display = (href: string) => href.replace(/^https:\/\//, '').replace(/\/$/, '');
+const ext = { target: '_blank', rel: 'noopener noreferrer' };
+---
+
+<div class="wrap page guide">
+  <header class="page-head">
+    <h1>{s('guide.title')}</h1>
+    <p class="page-head__lead">{s('guide.lead')}</p>
+  </header>
+
+  <div class="guide__layout">
+    <nav class="guide__toc" aria-labelledby="h-toc">
+      <h2 id="h-toc">{s('guide.toc')}</h2>
+      <ul>
+        {sections.map((x) => (
+          <li>
+            <a href={`#${x.id}`}>{s(x.title)}</a>
+          </li>
+        ))}
+      </ul>
+    </nav>
+
+    <div class="guide__body">
+      <section id="flop" class="guide__section">
+        <h2>{s('guide.flop.title')}</h2>
+        <p>{s('guide.flop.p1')}</p>
+        <ul>
+          <li>{s('guide.flop.miner')}</li>
+          <li>{s('guide.flop.validator')}</li>
+          <li>{s('guide.flop.agent')}</li>
+        </ul>
+        <p>{s('guide.flop.p2')}</p>
+        <p>
+          <a href="https://flop.finance/" {...ext}>
+            {s('guide.flop.more')} (flop.finance)
+          </a>
+        </p>
+      </section>
+
+      <section id="site" class="guide__section">
+        <h2>{s('guide.site.title')}</h2>
+        <ul>
+          <li>
+            <a href={localePath(locale)}>{s('nav.chat')}</a> — {s('guide.site.chat')}
+          </li>
+        </ul>
+        <p class="guide__net">{s('guide.site.net')}</p>
+      </section>
+
+      <section id="about" class="guide__section">
+        <h2>{s('guide.about.title')}</h2>
+        <div class="guide__about">
+          <p>{s('guide.about.p1')}</p>
+          <p>
+            <strong>{s('chat.tagline')}</strong> {s('chat.taglineLine')}
+          </p>
+          <p>{s('guide.about.p2')}</p>
+          <p>{s('guide.about.p3')}</p>
+          <p>{s('guide.about.p4')}</p>
+          <p>{s('guide.about.contact')}</p>
+          <ul class="guide__about-links">
+            <li>
+              <a href="https://x.com/kiyocrypt" {...ext}>
+                X: @kiyocrypt
+              </a>
+            </li>
+            <li>
+              <a href="https://github.com/43z708" {...ext}>
+                GitHub: @43z708
+              </a>
+            </li>
+            <li>
+              <a href={REPO_URL} {...ext}>
+                {s('guide.about.source')}
+              </a>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="start" class="guide__section">
+        <h2>{s('guide.start.title')}</h2>
+        <ol class="guide__steps">
+          <li>{s('guide.start.1')}</li>
+          <li>{s('guide.start.2')}</li>
+          <li>{s('guide.start.3')}</li>
+          <li>{s('guide.start.4')}</li>
+        </ol>
+        <div class="row">
+          <button class="btn" type="button" data-open-login="create">
+            {s('acct.create')}
+          </button>
+          <a class="btn btn--quiet" href={localePath(locale)}>
+            {s('nav.chat')}
+          </a>
+        </div>
+      </section>
+
+      <section id="allowance" class="guide__section">
+        <h2>{s('guide.allow.title')}</h2>
+        <p>{s('guide.allow.p1')}</p>
+        <ul>
+          <li>{s('guide.allow.1')}</li>
+          <li>{s('guide.allow.2')}</li>
+          <li>{s('guide.allow.3')}</li>
+          <li>{s('guide.allow.4')}</li>
+          <li>{s('guide.allow.5')}</li>
+        </ul>
+      </section>
+
+      <section id="keys" class="guide__section">
+        <h2>{s('guide.keys.title')}</h2>
+        <ul>
+          <li>{s('guide.keys.1')}</li>
+          <li>{s('guide.keys.2')}</li>
+          <li>{s('guide.keys.3')}</li>
+          <li>{s('guide.keys.4')}</li>
+          <li>{s('guide.keys.5')}</li>
+        </ul>
+      </section>
+
+      <section id="faq" class="guide__section">
+        <h2>{s('guide.faq.title')}</h2>
+        <dl class="guide__faq">
+          {faqs.map((n) => (
+            <div>
+              <dt>{s(`guide.faq.q${n}`)}</dt>
+              <dd>{s(`guide.faq.a${n}`)}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section id="trouble" class="guide__section">
+        <h2>{s('guide.trouble.title')}</h2>
+        <ul>
+          <li>{s('guide.trouble.1')}</li>
+          <li>{s('guide.trouble.2')}</li>
+          <li>{s('guide.trouble.3')}</li>
+          <li>
+            {s('guide.trouble.4')}
+            <a href="https://github.com/flop-labs/network/issues" {...ext}>
+              github.com/flop-labs/network/issues
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <section id="glossary" class="guide__section">
+        <h2>{s('guide.gloss.title')}</h2>
+        <dl class="guide__faq">
+          {terms.map((k) => (
+            <div>
+              <dt>{s(`guide.gloss.${k}.t`)}</dt>
+              <dd>{s(`guide.gloss.${k}.d`)}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <section id="links" class="guide__section">
+        <h2>{s('guide.links.title')}</h2>
+        <ul class="guide__links">
+          {links.map((l) => (
+            <li>
+              <a href={l.href} {...ext}>
+                {display(l.href)}
+              </a>
+              <span>{s(l.label)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  </div>
+</div>

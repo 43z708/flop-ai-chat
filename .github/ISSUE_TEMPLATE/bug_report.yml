@@ -1,0 +1,49 @@
+name: Bug report
+description: Something in FLOP AI Chat does not work as expected
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never paste a secret key (the 64-character seed) or a gateway bearer token in this issue, in a screenshot, or in a log.** If a key appears in what you attach, remove it first. Nobody from this project will ask for your key.
+
+        Security problems go through [private vulnerability reporting](https://github.com/43z708/flop-ai-chat/security/advisories/new), not here. Problems with the FLOP network, faucet or gateway themselves belong to FLOP, not this project.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Open ...\n2. Click ..."
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Browser, version, and device
+      placeholder: 'Chrome 140 on Android, desktop Firefox 14x, ...'
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Page and language
+      placeholder: '/ , /guide, /ja/ ...'
+  - type: textarea
+    id: extra
+    attributes:
+      label: Console or network errors (optional)
+      description: Remove anything secret before pasting.
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Checks
+      options:
+        - label: I did not include a secret key, seed, or bearer token.
+          required: true
+        - label: This is not a security vulnerability (those go to private reporting).
+          required: true

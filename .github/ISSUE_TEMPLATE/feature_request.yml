@@ -1,0 +1,36 @@
+name: Feature proposal
+description: Propose a change before writing code
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Features need agreement in an issue before a pull request. A pull request for a feature nobody agreed to will be closed.
+
+        Out of scope: tracking or analytics, wallet connection, tokens, airdrops or rewards, mainnet or real funds, anything that sends the secret key to a server. Please do not propose these. **Do not paste a secret key here.**
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve, and for whom?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: New dependencies, new network destinations, CSP changes, or changes to keys, signing or storage
+      description: If none, write "none". Each of these needs a reason.
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Checks
+      options:
+        - label: I understand that contributing does not make me eligible for any reward or airdrop.
+          required: true

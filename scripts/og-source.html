@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>OG image source</title>
+    <style>
+      /* The site's own Inter (self-hosted package) for the name and the tagline; the last line uses the machine's monospace */
+      @font-face {
+        font-family: Inter;
+        src: url('../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+        font-weight: 100 900;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1200px;
+        height: 630px;
+        background: #14110f;
+        overflow: hidden;
+      }
+      body {
+        position: relative;
+        font-family: Inter, 'Helvetica Neue', Arial, sans-serif;
+        color: #f3ece7;
+      }
+      .frame {
+        position: absolute;
+        inset: 40px;
+        border: 2px solid #2e2621;
+      }
+      .mark {
+        position: absolute;
+        left: 96px;
+        top: 96px;
+        width: 132px;
+        height: 132px;
+        color: #e9643f;
+      }
+      h1 {
+        position: absolute;
+        left: 96px;
+        top: 276px;
+        margin: 0;
+        font-size: 104px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.05;
+      }
+      .tag {
+        position: absolute;
+        left: 96px;
+        top: 408px;
+        margin: 0;
+        font-size: 40px;
+        font-weight: 600;
+        color: #f3ece7;
+      }
+      .line {
+        position: absolute;
+        left: 96px;
+        top: 474px;
+        margin: 0;
+        font-family: ui-monospace, 'SF Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace;
+        font-size: 40px;
+        color: #f3ece7;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="frame"></div>
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+      <path
+        fill="currentColor"
+        d="M6 6h20v17h-20zM15 22h8v8zM10 2h2.4v4.5h-2.4zM14.8 2h2.4v4.5h-2.4zM19.6 2h2.4v4.5h-2.4zM2 9.5h4.5v2.4h-4.5zM2 14.5h4.5v2.4h-4.5zM25.5 9.5h4.5v2.4h-4.5zM25.5 14.5h4.5v2.4h-4.5zM25.5 19.5h4.5v2.4h-4.5zM10.5 11v2.5h11v-2.5zM10.5 15.6v2.5h6.5v-2.5z"
+      ></path>
+    </svg>
+    <h1>FLOP AI Chat</h1>
+    <p class="tag">Built for the FLOP ecosystem</p>
+    <p class="line">Unofficial, by kiyocrypt</p>
+  </body>
+</html>
