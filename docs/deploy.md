@@ -71,9 +71,7 @@ Each Worker version has its own set of assets. A page loaded before a deploy can
 
 ## Pre-launch and post-launch checks
 
-Pre-launch: nothing is served in production yet, so the production check (the `deployed` job, which reads the deployed commit from the footer) of the scheduled `verify-deployed.yml` runs only when the repository variable `SITE_LIVE` is `true`. Do not set the variable before launch (to avoid daily failures). The `security.txt` expiry check (the `security-txt` job) always runs.
-
-**Once the site is live, set the repository variable `SITE_LIVE` to `true`** (Settings → Secrets and variables → Actions → Variables).
+The scheduled `verify-deployed.yml` checks production daily (the `deployed` job reads the deployed commit from the footer). It runs only while the repository variable `SITE_LIVE` is `true`, set on 2026-12-01 when the repository was published. The `security.txt` expiry check (the `security-txt` job) always runs. The attestation exists only for pushes to `main` made while the repository is public.
 
 Post-launch (after the first Workers Builds deployment is done):
 
