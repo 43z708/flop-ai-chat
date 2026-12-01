@@ -1,9 +1,12 @@
-// FLOP test identity (Ed25519 keys made on this site; wallet accounts are in extension/).
-// From one 32-byte seed, derives the FLOP SS58 address and the did:key.
+// FLOP test identity (keys made on this site are Ed25519; a pasted key may be sr25519; wallet accounts are in extension/).
+// From one 32-byte seed, derives the FLOP SS58 address (and the did:key for Ed25519).
+// The same seed gives two different accounts: Ed25519 (keys made here) and sr25519 (the seed as a Polkadot "mini secret",
+// as `Keyring({ type: 'sr25519' }).addFromSeed` and the FLOP SDK read it).
 // The seed lives only in memory; it is never sent or stored.
 import { ed25519 } from '@noble/curves/ed25519.js';
 import { blake2b } from '@noble/hashes/blake2.js';
 import { base58, base64urlnopad } from '@scure/base';
+import * as sr25519 from '@scure/sr25519';
 
 /** SS58 prefix of FLOP devnet (ss58Format of the faucet /chain) */
 export const SS58_PREFIX = 42;
@@ -11,6 +14,10 @@ export const SS58_PREFIX = 42;
 const ED25519_MULTICODEC = Uint8Array.of(0xed, 0x01);
 const SS58PRE = new TextEncoder().encode('SS58PRE');
 const SEED_HEX_RE = /^[0-9a-f]{64}$/;
+
+/** How a 32-byte seed becomes a key pair. 'ed25519': keys made on this site. 'sr25519': a Polkadot-style key */
+export type KeyScheme = 'ed25519' | 'sr25519';
+export const KEY_SCHEMES: readonly KeyScheme[] = ['ed25519', 'sr25519'];
 
 /** An entity that can sign. Some implementations hold no seed (WebCrypto non-extractable keys) */
 export interface Signer {
@@ -22,10 +29,32 @@ export interface Signer {
   sign(message: Uint8Array): Promise<Uint8Array>;
 }
 
-/** Derive public information only from the seed (the seed is not retained) */
-export function publicIdentity(seed: Uint8Array): { publicKey: Uint8Array; address: string; did: string } {
+/** Derive public information only from the seed (the seed is not retained). did:key only for Ed25519 */
+export function publicIdentity(
+  seed: Uint8Array,
+  scheme: KeyScheme = 'ed25519',
+): { publicKey: Uint8Array; address: string; did?: string } {
+  if (scheme === 'sr25519') {
+    const secret = sr25519.secretFromSeed(seed);
+    try {
+      const publicKey = sr25519.getPublicKey(secret);
+      return { publicKey, address: ss58Encode(publicKey) };
+    } finally {
+      secret.fill(0);
+    }
+  }
   const publicKey = ed25519.getPublicKey(seed);
   return { publicKey, address: ss58Encode(publicKey), did: didKey(publicKey) };
+}
+
+/** Sign with an sr25519 key from the seed (the expanded secret is wiped before returning) */
+export function sr25519Sign(seed: Uint8Array, message: Uint8Array): Uint8Array {
+  const secret = sr25519.secretFromSeed(seed);
+  try {
+    return sr25519.sign(secret, message);
+  } finally {
+    secret.fill(0);
+  }
 }
 
 /** Extract the 32-byte public key from an SS58 address (verifies the checksum) */
@@ -72,8 +101,13 @@ export function seedFromHex(input: string): Uint8Array | null {
   return Uint8Array.from(hex.match(/../g)!, (h) => parseInt(h, 16));
 }
 
-export function verify(sig: Uint8Array, message: Uint8Array, publicKey: Uint8Array): boolean {
-  return ed25519.verify(sig, message, publicKey);
+export function verify(
+  sig: Uint8Array,
+  message: Uint8Array,
+  publicKey: Uint8Array,
+  scheme: KeyScheme = 'ed25519',
+): boolean {
+  return scheme === 'sr25519' ? sr25519.verify(message, sig, publicKey) : ed25519.verify(sig, message, publicKey);
 }
 
 export const b64url = base64urlnopad;

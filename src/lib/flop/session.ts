@@ -3,9 +3,9 @@
 // - The seed (secret key) is not stored. Only non-extractable keys are.
 // - After logout, expiry or login with a different key, the old Session is unusable (signing throws).
 // - Tabs are synchronized with BroadcastChannel.
-import type { Signer } from './identity';
+import { publicIdentity, type KeyScheme, type Signer } from './identity';
 import { idb, type ExtensionSessionRecord, type SessionRecord, type WalletKeyRecord } from './db';
-import { memorySigner, sessionKeysFromSeed, webCryptoSigner } from './keys';
+import { deriveAesKey, HISTORY_INFO, memorySigner, sessionKeysFromSeed, webCryptoSigner } from './keys';
 import { walletParts, type TxSigner } from './extension/account';
 import type { WalletAccount } from './extension/inject';
 
@@ -18,8 +18,10 @@ export interface Session {
   /** 'site': a key made on this site (seed). 'extension': a browser-extension wallet's account */
   readonly kind: 'site' | 'extension';
   readonly address: string;
-  /** The 32-byte account id (the Ed25519 public key for site keys; sr25519 or Ed25519 for wallets) */
+  /** The 32-byte account id (Ed25519 or sr25519 public key) */
   readonly publicKey: Uint8Array;
+  /** For a key login: how the seed became the key (sr25519 logins are held only in this tab's memory). Absent for wallets */
+  readonly scheme?: KeyScheme;
   /** Signs messages (the gateway enrollment) */
   readonly signer: Signer;
   /** Signs transactions (direct payment) */
@@ -31,7 +33,13 @@ export interface Session {
   /** false: for example because the browser lacks Ed25519 support, so this is a login held only in this tab's memory */
   readonly persistent: boolean;
   /**
-   * true only when the browser lacks Ed25519 in WebCrypto, so a copy of the seed is held in this tab's memory (memorySigner).
+   * Whether chats and the credit key are saved (encrypted with the history key). Same as `persistent`, except for an
+   * sr25519 login: the login itself is not stored, but its history is, as for the same seed's other logins.
+   */
+  readonly savesData: boolean;
+  /**
+   * true when a copy of the seed is held in this tab's memory (memorySigner): an sr25519 login, or a browser without
+   * Ed25519 in WebCrypto.
    * false when the signing key is non-extractable, including a login that could not be stored (persistent false, IndexedDB failed).
    * A public flag only; the seed itself never leaves the closure.
    */
@@ -98,6 +106,7 @@ function guardedTx(inner: TxSigner, getSession: () => Session): TxSigner {
   if (inner.mode === 'key')
     return {
       mode: 'key',
+      scheme: inner.scheme,
       sign: async (m) => {
         live();
         return inner.sign(m);
@@ -121,7 +130,7 @@ function makeSession(
   base: Omit<Session, 'signer' | 'tx' | 'kind'> & { kind?: Session['kind'] },
   inner: Signer,
   dispose?: () => void,
-  tx: TxSigner = { mode: 'key', sign: (m) => inner.sign(m) },
+  tx: TxSigner = { mode: 'key', scheme: base.scheme, sign: (m) => inner.sign(m) },
 ): Session {
   const session: Session = {
     ...base,
@@ -144,6 +153,7 @@ function fromExtensionRecord(r: ExtensionSessionRecord): Session {
       // A wallet login does not expire: the wallet decides every signature, and history stays until deleted
       expiresAt: Number.POSITIVE_INFINITY,
       persistent: true,
+      savesData: true,
       seedInMemory: false,
       wallet: { source: r.source, accountName: r.name },
     },
@@ -163,7 +173,9 @@ function fromRecord(r: SessionRecord | ExtensionSessionRecord): Session | null {
       historyKey: r.historyKey,
       expiresAt: r.expiresAt,
       persistent: true,
+      savesData: true,
       seedInMemory: false,
+      scheme: 'ed25519',
     },
     webCryptoSigner({ ...r, signKey: r.signKey }),
   );
@@ -234,9 +246,50 @@ export function loadSession(): Promise<Session | null> {
 
 /**
  * Log in with the seed. The seed is not stored (the caller does fill(0) once done with it).
- * In browsers where WebCrypto does not support Ed25519, this becomes a login held only in this tab's memory.
+ * An sr25519 key, or Ed25519 in a browser whose WebCrypto lacks it, becomes a login held only in this tab's memory:
+ * WebCrypto cannot hold an sr25519 key as non-extractable, and the seed itself is never stored (Critical rule 1).
  */
-export async function loginWithSeed(seed: Uint8Array): Promise<Session> {
+export async function loginWithSeed(seed: Uint8Array, scheme: KeyScheme = 'ed25519'): Promise<Session> {
+  if (scheme === 'sr25519') {
+    // The history key comes from the seed as for Ed25519, so the history opens again after logging in with the same key
+    const { address } = publicIdentity(seed, 'sr25519');
+    // The account's history on this browser is sealed with a wallet's key: this login could not open it, and would mix
+    // two keys in one account's history. Use the wallet, as a wallet account with a key's history is refused the other way
+    let storage = true;
+    let stored: unknown;
+    try {
+      if (await idb.get<WalletKeyRecord>('keys', address)) throw new SeedAccountTakenError();
+      stored = await idb.get<unknown>('session', SESSION_KEY);
+    } catch (e) {
+      if (e instanceof SeedAccountTakenError) throw e;
+      // Without IndexedDB nothing is stored, and nothing can be saved
+      storage = false;
+    }
+    // A login stored earlier (another account) must not come back on reload or in other tabs. If it cannot be removed,
+    // do not log in: it would return on the next reload
+    if (stored) await idb.delete('session', SESSION_KEY);
+    const historyKey = await deriveAesKey(seed, HISTORY_INFO);
+    const signer = memorySigner(seed, 'sr25519');
+    const session = makeSession(
+      {
+        address: signer.address,
+        publicKey: signer.publicKey,
+        historyKey,
+        expiresAt: Date.now() + SESSION_TTL_MS,
+        persistent: false,
+        savesData: storage,
+        seedInMemory: true,
+        scheme,
+      },
+      signer,
+      signer.dispose,
+    );
+    setCurrent(session);
+    // Other tabs follow only when a stored login was replaced (they log out). Another tab's sr25519 login is held in its
+    // own memory and stays
+    if (stored) channel?.postMessage('changed');
+    return session;
+  }
   const keys = await sessionKeysFromSeed(seed);
   const now = Date.now();
   const expiresAt = now + SESSION_TTL_MS;
@@ -257,7 +310,9 @@ export async function loginWithSeed(seed: Uint8Array): Promise<Session> {
         historyKey: keys.historyKey,
         expiresAt,
         persistent,
+        savesData: persistent,
         seedInMemory: false,
+        scheme,
       },
       webCryptoSigner({ ...keys, signKey: keys.signKey }),
     );
@@ -270,7 +325,9 @@ export async function loginWithSeed(seed: Uint8Array): Promise<Session> {
         historyKey: keys.historyKey,
         expiresAt,
         persistent: false,
+        savesData: false,
         seedInMemory: true,
+        scheme,
       },
       signer,
       signer.dispose,
@@ -279,6 +336,13 @@ export async function loginWithSeed(seed: Uint8Array): Promise<Session> {
   setCurrent(session);
   if (session.persistent) channel?.postMessage('changed');
   return session;
+}
+
+export class SeedAccountTakenError extends Error {
+  constructor() {
+    super('this account already has history sealed by a wallet on this browser');
+    this.name = 'SeedAccountTakenError';
+  }
 }
 
 export class WalletAccountTakenError extends Error {

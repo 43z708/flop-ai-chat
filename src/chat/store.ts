@@ -81,7 +81,7 @@ export async function listThreads(session: Session): Promise<ThreadData[]> {
  */
 export async function saveThread(session: Session, thread: ThreadData): Promise<boolean> {
   // After logout, do not write with the key of a finished session
-  if (!session.persistent || !isLive(session)) return true;
+  if (!session.savesData || !isLive(session)) return true;
   try {
     const sealed = await sealJSON(session.historyKey, thread, threadAad(session.address, thread.id));
     const record: ThreadRecord = { id: thread.id, address: session.address, updatedAt: thread.updatedAt, sealed };
@@ -98,7 +98,7 @@ export async function saveThread(session: Session, thread: ThreadData): Promise<
  */
 export async function deleteThread(session: Session, id: string): Promise<boolean> {
   // Storage that cannot be opened holds nothing we could show or delete: not a failure. This does not depend on
-  // session.persistent: a memory-only session writes nothing, but listThreads still shows what an earlier login of the
+  // session.savesData: a session that saves nothing writes nothing, but listThreads still shows what an earlier login of the
   // same address saved, so a delete must try the storage whenever it can be opened.
   try {
     await openDb();
@@ -134,7 +134,7 @@ export async function loadBearer(session: Session): Promise<StoredBearer | null>
 }
 
 export async function saveBearer(session: Session, bearer: StoredBearer): Promise<void> {
-  if (!session.persistent || !isLive(session)) return;
+  if (!session.savesData || !isLive(session)) return;
   const sealed = await sealJSON(session.historyKey, bearer, bearerAad(session.address));
   // Ignored on purpose: the credits keep working in this tab. If the bearer was not saved, the next visit has to enroll again.
   // The OpenAPI text says a second enroll inside the expiry only swaps the bearer and keeps the quota, so the credits should

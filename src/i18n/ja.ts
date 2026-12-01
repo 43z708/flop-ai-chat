@@ -184,6 +184,8 @@ export const ja = {
   'acct.balanceError': '残高を取得できませんでした。',
   'acct.until': 'このブラウザで {date} までログインしています。',
   'acct.memoryOnly': 'このブラウザではログイン状態を保存できません。このページを離れるとログアウトします。',
+  'acct.memoryOnlyKey':
+    'この種類の鍵では、ログイン状態を保存しません。ページを閉じるか再読み込みするとログアウトします。',
   'acct.promiseShort': 'このサイトは秘密鍵をサーバーに送りません。',
   'acct.addPasskey': 'パスキーでのログインを設定',
   'acct.logout': 'ログアウト',
@@ -201,10 +203,19 @@ export const ja = {
   'acct.create': '新しく鍵を作る',
   'acct.promise':
     'このサイトは秘密鍵をサーバーに送らず、このブラウザにも読める形では保存しません。パスキーを設定した場合は、そのパスキーでしか開けない暗号化した写しも、このブラウザに保存します。ウォレットを使う場合、鍵はウォレットから出ません。',
-  'acct.pasteLead': '作成時に保存した秘密鍵を貼り付けてください。',
+  'acct.pasteLead': '保存しておいた 64 文字の秘密鍵を貼り付けてください。',
   'acct.passkeySetupLead':
     'パスキーを設定するため、秘密鍵をもう一度貼り付けてください。秘密鍵はパスキーで暗号化し、このブラウザにだけ保存します。',
   'acct.loginBtn': 'ログイン',
+  'acct.checkingKey': '確認しています…',
+  'acct.keyKindTitle': 'どちらのアカウントですか',
+  'acct.keyKindLead':
+    '1 つの秘密鍵から、作り方の違う 2 つのアカウントができます。これまで使ってきたほうを選んでください。',
+  'acct.keyKindSite': 'このサイトで作った鍵',
+  'acct.keyKindPolkadot': 'FLOP の SDK や Polkadot 系のツールで作った鍵',
+  'acct.keyKindDetail': '{address}、残高 {balance} FLOP',
+  'acct.keyKindNoBalance': '{address}、残高を読めませんでした',
+  'acct.keyKindHint': '迷ったら、残高のあるほうか、見覚えのあるアドレスを選んでください。',
   'acct.back': '戻る',
   'acct.start': 'はじめる',
   'acct.loginReturn': 'ログイン',
@@ -212,8 +223,8 @@ export const ja = {
   'acct.withPasskeyNote': 'このブラウザで設定したパスキーで開きます。',
   'acct.createNote': 'インストールは要りません。鍵はご自身で保存します。',
   'acct.existing': '持っているウォレットや鍵を使う',
-  'acct.existingNote': 'ウォレットの拡張機能か、このサイトで作った秘密鍵を使います。',
-  'acct.withKeyNote': 'このサイトで作ったときに保存した秘密鍵を貼り付けます。',
+  'acct.existingNote': 'ウォレットの拡張機能か、手元の秘密鍵を使います。',
+  'acct.withKeyNote': '保存しておいた 64 文字の秘密鍵を貼り付けます。',
   'acct.noWallet': 'ウォレットの拡張機能を使う',
   'acct.noWalletNote': 'このブラウザでは見つかりません。使えるウォレットを案内します。',
   'acct.pasteTitle': '秘密鍵でログイン',
@@ -233,6 +244,7 @@ export const ja = {
   'acct.walletRefused': '{wallet} で接続が許可されませんでした。',
   'acct.walletGone': '{wallet} が見つからなくなりました。拡張機能が有効になっているか確かめてください。',
   'acct.walletFailed': '{wallet} とつながりませんでした。もう一度試してください。',
+  'acct.seedTaken': 'このアカウントは、このブラウザではウォレットで使っています。ウォレットでログインしてください。',
   'acct.walletTaken': 'このアカウントには、このサイトで作った鍵で使った履歴があります。その鍵でログインしてください。',
   'acct.pickAccountLead': 'このサイトで使うアカウントを選んでください。',
   'acct.unusableNote': 'Ethereum 形式のアカウントは使えないため、一覧に出していません。',
@@ -283,6 +295,9 @@ export const ja = {
   'acct.loginFailed': 'ログインできませんでした。もう一度試してください。',
   'acct.doneTitle': 'ログインしました',
   'acct.doneText': '{address} としてログインしました。',
+  'acct.doneTextKey':
+    '{address} としてログインしました。このサイトは、この種類の鍵をブラウザに保存しません。そのため、ページを閉じるか再読み込みするとログアウトします。',
+  'acct.passkeyMemoryNote': 'この種類の鍵では、ページを閉じるか再読み込みするとログアウトします。',
   'acct.done': '完了',
   'acct.fileTitle': 'FLOP {netname} の秘密鍵',
   'acct.fileNote':
@@ -358,6 +373,8 @@ export const ja = {
   'chat.keyStep.done': 'ログイン済みです。ログインの鍵はこのブラウザの中だけにあり、取り出せません。',
   'chat.keyStep.titleWallet': 'ウォレット',
   'chat.keyStep.doneWallet': '接続しました。署名はウォレットの画面で行い、鍵はウォレットから出ません。',
+  'chat.keyStep.doneKeyMemory':
+    'ログイン済みです。この種類の鍵は取り出せない形でブラウザに保存できないため、秘密鍵をこのタブのメモリにだけ持っています。ログアウト・タブを閉じる・再読み込みのどれかで消えます。',
   'chat.keyStep.doneMemory':
     'ログイン済みです。このブラウザは取り出せない形の鍵に対応していないため、秘密鍵をこのタブのメモリにだけ持っています。ログアウト・タブを閉じる・再読み込みのどれかで消えます。',
   'chat.keyStep.title': '秘密鍵',

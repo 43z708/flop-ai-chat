@@ -1,7 +1,7 @@
 // A wallet account's signing, for session.ts. The wallet is enabled only when something must be signed (a known site
 // is answered without a popup), so restoring a login on page load never waits for or opens the wallet.
 import { GENESIS } from '../chain';
-import type { Signer } from '../identity';
+import type { KeyScheme, Signer } from '../identity';
 import {
   enableWallet,
   ExtensionError,
@@ -12,11 +12,13 @@ import {
   type SignerResult,
 } from './inject';
 
-/** Signs transactions: with the site's Ed25519 key, or by handing the checked payload to the wallet. */
+/** Signs transactions: with a pasted or site-made key (Ed25519 or sr25519), or by handing the checked payload to the wallet. */
 export type TxSigner =
   | {
       readonly mode: 'key';
-      /** Signs the signing payload's bytes; returns the 64-byte Ed25519 signature */
+      /** The key's type (sets the MultiSignature variant). Absent: Ed25519 */
+      readonly scheme?: KeyScheme;
+      /** Signs the signing payload's bytes; returns the 64-byte signature */
       sign(message: Uint8Array): Promise<Uint8Array>;
     }
   | {

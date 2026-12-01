@@ -24,6 +24,7 @@ const session = async (persistent = true): Promise<Session> =>
   ({
     address: '5Test',
     persistent,
+    savesData: persistent,
     historyKey: await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']),
   }) as unknown as Session;
 

@@ -2,7 +2,7 @@
 // An AES-GCM key is derived with HKDF from the PRF output (32 bytes the authenticator returns only after biometrics or similar),
 // and the seed is encrypted with it and placed in the IndexedDB vault. The PRF output and the seed are never stored.
 import { sha256 } from '@noble/hashes/sha2.js';
-import { b64url, publicIdentity } from './identity';
+import { b64url, publicIdentity, type KeyScheme } from './identity';
 import { idb, type VaultRecord } from './db';
 import { deriveAesKey, open, PASSKEY_INFO, seal } from './keys';
 
@@ -60,14 +60,20 @@ export async function removePasskey(credentialId: string): Promise<void> {
   await idb.delete('vault', credentialId);
 }
 
-async function sealSeedForCredential(prf: Uint8Array, credentialId: string, seed: Uint8Array): Promise<VaultRecord> {
+async function sealSeedForCredential(
+  prf: Uint8Array,
+  credentialId: string,
+  seed: Uint8Array,
+  scheme: KeyScheme,
+): Promise<VaultRecord> {
   const key = await deriveAesKey(prf, PASSKEY_INFO);
-  const { address } = publicIdentity(seed);
+  const { address } = publicIdentity(seed, scheme);
   return {
     credentialId,
     address,
     sealedSeed: await seal(key, seed, aadFor(credentialId, address)),
     createdAt: Date.now(),
+    ...(scheme === 'sr25519' ? { scheme } : {}),
   };
 }
 
@@ -90,7 +96,11 @@ async function getAssertion(allow: Uint8Array[]): Promise<PublicKeyCredential> {
 }
 
 /** Encrypt the logged-in seed with a passkey and store it. The caller wipes the seed */
-export async function registerPasskey(seed: Uint8Array, label: string): Promise<VaultRecord> {
+export async function registerPasskey(
+  seed: Uint8Array,
+  label: string,
+  scheme: KeyScheme = 'ed25519',
+): Promise<VaultRecord> {
   if (typeof PublicKeyCredential === 'undefined') throw new PasskeyError('unsupported');
   let cred: PublicKeyCredential | null;
   try {
@@ -123,7 +133,7 @@ export async function registerPasskey(seed: Uint8Array, label: string): Promise<
   const prf = toBytes(first).slice();
   toBytes(first).fill(0);
   try {
-    const record = await sealSeedForCredential(prf, b64url.encode(rawId), seed);
+    const record = await sealSeedForCredential(prf, b64url.encode(rawId), seed, scheme);
     await idb.put('vault', record);
     return record;
   } finally {
@@ -131,8 +141,8 @@ export async function registerPasskey(seed: Uint8Array, label: string): Promise<
   }
 }
 
-/** Retrieve the seed with the passkey. The caller must fill(0) it right after using it to log in */
-export async function unlockWithPasskey(): Promise<Uint8Array> {
+/** Retrieve the seed (and its key type) with the passkey. The caller must fill(0) it right after using it to log in */
+export async function unlockWithPasskey(): Promise<{ seed: Uint8Array; scheme: KeyScheme }> {
   const records = await storedPasskeys();
   if (records.length === 0) throw new PasskeyError('unknown-credential');
   const cred = await getAssertion(records.map((r) => b64url.decode(r.credentialId)));
@@ -146,11 +156,12 @@ export async function unlockWithPasskey(): Promise<Uint8Array> {
   try {
     const key = await deriveAesKey(prf, PASSKEY_INFO);
     const seed = await open(key, record.sealedSeed, aadFor(record.credentialId, record.address));
-    if (seed.length !== 32 || publicIdentity(seed).address !== record.address) {
+    const scheme: KeyScheme = record.scheme ?? 'ed25519';
+    if (seed.length !== 32 || publicIdentity(seed, scheme).address !== record.address) {
       seed.fill(0);
       throw new PasskeyError('corrupt');
     }
-    return seed;
+    return { seed, scheme };
   } catch (e) {
     if (e instanceof PasskeyError) throw e;
     throw new PasskeyError('corrupt');

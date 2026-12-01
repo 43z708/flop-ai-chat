@@ -1,16 +1,16 @@
-// Signs the direct-session channel transactions as a polkadot `Signer` (`signPayload`): with this site's non-extractable
-// Ed25519 login key, or by handing the checked payload to the user's wallet. Rules (docs/architecture.md, "Direct
+// Signs the direct-session channel transactions as a polkadot `Signer` (`signPayload`): with the login key (this site's
+// non-extractable Ed25519 key, or a pasted sr25519 key held in tab memory), or by handing the checked payload to the user's wallet. Rules (docs/architecture.md, "Direct
 // sessions with a chosen miner", Keys):
 // - only while the login is live, only on the devnet genesis, only for this login's address;
 // - only the calls the SpendGuard allows (policy.ts), with no tip, and only a call that decodes exactly;
 // - the bytes are the extrinsic signing payload, hashed with blake2b-256 when longer than 256 bytes (Substrate's rule),
-//   and the result is `0x00` (MultiSignature::Ed25519) followed by the 64-byte signature;
+//   and the result is `0x00` (MultiSignature::Ed25519) or `0x01` (Sr25519) followed by the 64-byte signature;
 // - a wallet gets the same payload object that was checked, and its answer must be a sr25519/Ed25519 MultiSignature. A
 //   wallet that returns a whole signed transaction (it changed something, e.g. the metadata-hash mode) is accepted only
 //   when that transaction has the same signer, the same call and no tip;
 // - the guard counts a call before it is signed; when the wallet refuses or fails, the amount is released so the user
 //   can try again (a site key never refuses).
-// The seed is never involved: the site key is the login's WebCrypto key.
+// The seed never reaches this module: it calls the login's signer.
 import { blake2b } from '@noble/hashes/blake2.js';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { GENESIS } from '../chain';
@@ -109,7 +109,7 @@ async function signWith(o: ChannelSignerOptions, payload: SignerPayload): Promis
   if (tx.mode === 'key') {
     const signature = await tx.sign(signingMessage(o.codec.signingBytes(payload)));
     const typed = new Uint8Array(1 + signature.length);
-    typed[0] = ED25519_VARIANT;
+    typed[0] = tx.scheme === 'sr25519' ? SR25519_VARIANT : ED25519_VARIANT;
     typed.set(signature, 1);
     return { signature: `0x${bytesToHex(typed)}` };
   }

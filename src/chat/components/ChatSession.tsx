@@ -86,7 +86,7 @@ export function ChatSession({ session, locale }: { session: Session; locale: str
             threads={chat.threads}
             currentId={chat.current?.id}
             running={running}
-            persistent={session.persistent}
+            persistent={session.savesData}
             wallet={session.kind === 'extension'}
             locale={locale}
             onNew={chat.newChat}

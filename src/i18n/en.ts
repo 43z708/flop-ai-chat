@@ -186,6 +186,8 @@ export const en = {
   'acct.balanceError': 'Couldn’t get the balance.',
   'acct.until': 'This browser will keep you logged in until {date}.',
   'acct.memoryOnly': 'This browser can’t keep you logged in. You’ll be logged out when you leave this page.',
+  'acct.memoryOnlyKey':
+    'This site doesn’t keep this kind of key logged in. You’ll be logged out when you close or reload the page.',
   'acct.promiseShort': 'This site never sends your secret key to a server.',
   'acct.addPasskey': 'Set up passkey login',
   'acct.logout': 'Log out',
@@ -203,10 +205,18 @@ export const en = {
   'acct.create': 'Create a new key',
   'acct.promise':
     'This site never sends your secret key to a server, and the browser never stores it in a readable form. If you set up a passkey, it also keeps an encrypted copy that only that passkey can open. With a wallet, the key never leaves the wallet.',
-  'acct.pasteLead': 'Paste the secret key you saved when you created your account.',
+  'acct.pasteLead': 'Paste the 64-character secret key you saved.',
   'acct.passkeySetupLead':
     'To set up a passkey, paste your secret key once more. It is encrypted with your passkey and kept only in this browser.',
   'acct.loginBtn': 'Log in',
+  'acct.checkingKey': 'Checking…',
+  'acct.keyKindTitle': 'Which account is yours?',
+  'acct.keyKindLead': 'One secret key gives two accounts, made in different ways. Choose the one you’ve been using.',
+  'acct.keyKindSite': 'Key made on this site',
+  'acct.keyKindPolkadot': 'Key made with the FLOP SDK or a Polkadot tool',
+  'acct.keyKindDetail': '{address}, balance {balance} FLOP',
+  'acct.keyKindNoBalance': '{address}, balance couldn’t be read',
+  'acct.keyKindHint': 'Not sure? Choose the one with a balance, or the address you recognize.',
   'acct.back': 'Back',
   'acct.start': 'Get started',
   'acct.loginReturn': 'Log in',
@@ -214,8 +224,8 @@ export const en = {
   'acct.withPasskeyNote': 'Opens with the passkey you set up in this browser.',
   'acct.createNote': 'Nothing to install. You keep the key yourself.',
   'acct.existing': 'Use a wallet or key you have',
-  'acct.existingNote': 'A wallet extension, or a secret key you made on this site.',
-  'acct.withKeyNote': 'Paste the secret key you saved when you made it here.',
+  'acct.existingNote': 'A wallet extension, or a secret key you have.',
+  'acct.withKeyNote': 'Paste the 64-character secret key you saved.',
   'acct.noWallet': 'Use a wallet extension',
   'acct.noWalletNote': 'None found in this browser. See the wallets that work here.',
   'acct.pasteTitle': 'Log in with your secret key',
@@ -234,6 +244,7 @@ export const en = {
   'acct.walletRefused': '{wallet} did not allow the connection.',
   'acct.walletGone': '{wallet} can no longer be found. Check that the extension is turned on.',
   'acct.walletFailed': 'Couldn’t reach {wallet}. Try again.',
+  'acct.seedTaken': 'This browser uses this account through a wallet. Log in with the wallet.',
   'acct.walletTaken': 'This account already has history from a key made on this site. Log in with that key instead.',
   'acct.pickAccountLead': 'Choose the account to use on this site.',
   'acct.unusableNote': 'Ethereum-style accounts can’t be used here, so they are not listed.',
@@ -286,6 +297,9 @@ export const en = {
   'acct.loginFailed': 'Couldn’t log in. Try again.',
   'acct.doneTitle': 'You’re logged in',
   'acct.doneText': 'Logged in as {address}.',
+  'acct.doneTextKey':
+    'Logged in as {address}. This site doesn’t keep this kind of key in your browser, so you’ll be logged out when you close or reload the page.',
+  'acct.passkeyMemoryNote': 'With this kind of key, you’re logged out when you close or reload the page.',
   'acct.done': 'Done',
   'acct.fileTitle': 'FLOP {netname} secret key',
   'acct.fileNote':
@@ -359,6 +373,8 @@ export const en = {
   'chat.step.error': 'Failed',
   'chat.step.triedAt': 'Last tried at {t}.',
   'chat.keyStep.done': 'Logged in. The login key stays in this browser and can’t be exported.',
+  'chat.keyStep.doneKeyMemory':
+    'Logged in. This kind of key can’t be kept in the browser in a form that can’t be exported, so your secret key is held only in this tab’s memory. It is erased when you log out, close the tab, or reload.',
   'chat.keyStep.doneMemory':
     'Logged in. This browser can’t keep a key that can’t be exported, so your secret key is held only in this tab’s memory. It is erased when you log out, close the tab, or reload.',
   'chat.keyStep.title': 'Secret key',

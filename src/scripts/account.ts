@@ -4,7 +4,7 @@
 // Why this file is long (about 380 lines): the variables that hold the seed (heldSeed etc.) and every path that wipes them with fill(0) are confined to one closure.
 // Splitting the flows (creation, login, passkey registration) into files would make the seed cross module boundaries and make a missed wipe harder to spot.
 import { shortAddress } from '../lib/format';
-import { publicIdentity, seedFromHex, seedToHex } from '../lib/flop/identity';
+import { KEY_SCHEMES, publicIdentity, seedFromHex, seedToHex, type KeyScheme } from '../lib/flop/identity';
 import { createChain, faucetLimits, formatFlop, fundAndWait } from '../lib/flop/chain';
 import { faucetClosedKey, fundOutcomeKey, refusalDetails } from '../lib/faucet-text';
 import {
@@ -13,6 +13,7 @@ import {
   loginWithSeed,
   loginWithWallet,
   logout,
+  SeedAccountTakenError,
   onSessionChange,
   WalletAccountTakenError,
   type Session,
@@ -29,6 +30,7 @@ import {
   type WalletAccount,
 } from '../lib/flop/extension/inject';
 import { controlDialog } from './dialog';
+import { READ_TIMEOUT_MS, timeoutSignal } from '../lib/flop/timeout';
 import {
   passkeyMaybeSupported,
   PasskeyError,
@@ -39,12 +41,30 @@ import {
 } from '../lib/flop/passkey';
 
 type Step =
-  'choose' | 'existing' | 'paste' | 'save' | 'confirm' | 'passkey-offer' | 'done' | 'wallet' | 'accounts' | 'wallets';
+  | 'choose'
+  | 'existing'
+  | 'paste'
+  | 'key-kind'
+  | 'save'
+  | 'confirm'
+  | 'passkey-offer'
+  | 'done'
+  | 'wallet'
+  | 'accounts'
+  | 'wallets';
+
+/** One of the two accounts a pasted key gives, as the key-kind view lists it (balance absent: it could not be read) */
+interface KeyKindRow {
+  scheme: KeyScheme;
+  address: string;
+  balance?: bigint;
+}
 
 const TITLES: Record<Step, string> = {
   choose: 'acct.title',
   existing: 'acct.existing',
   paste: 'acct.pasteTitle',
+  'key-kind': 'acct.keyKindTitle',
   wallet: 'acct.walletTitle',
   accounts: 'acct.accountsTitle',
   wallets: 'acct.walletsTitle',
@@ -97,13 +117,19 @@ export function mountAccount(widget: HTMLElement, dialog: HTMLDialogElement): vo
   // The seed being created, and the seed right after login (until the passkey registration decision is made). Both are memory only
   let newSeed: Uint8Array | undefined;
   let heldSeed: Uint8Array | undefined;
+  /** The key type of heldSeed */
+  let heldScheme: KeyScheme = 'ed25519';
+  /** A pasted seed while the user chooses which of its two accounts is theirs (the key-kind view). Memory only */
+  let pickSeed: Uint8Array | undefined;
   let mode: 'login' | 'passkey-setup' = 'login';
   let session: Session | null = null;
 
   function wipe() {
     newSeed?.fill(0);
     heldSeed?.fill(0);
-    newSeed = heldSeed = undefined;
+    pickSeed?.fill(0);
+    newSeed = heldSeed = pickSeed = undefined;
+    heldScheme = 'ed25519';
     d('new-key').textContent = '';
     for (const input of dialog.querySelectorAll('input')) {
       if (input.type === 'checkbox') input.checked = false;
@@ -127,6 +153,7 @@ export function mountAccount(widget: HTMLElement, dialog: HTMLDialogElement): vo
   const BACK: Partial<Record<Step, true>> = {
     existing: true,
     paste: true,
+    'key-kind': true,
     confirm: true,
     wallet: true,
     accounts: true,
@@ -398,7 +425,11 @@ export function mountAccount(widget: HTMLElement, dialog: HTMLDialogElement): vo
     return !(await storedPasskeys()).some((r) => r.address === address);
   }
 
+  /** Bumped by every open(): a balance read that finishes after the dialog was reopened or left must not log in */
+  let openCount = 0;
+
   function open(start: string) {
+    openCount++;
     wipe();
     stopWallet();
     mode = start === 'passkey-setup' ? 'passkey-setup' : 'login';
@@ -419,11 +450,91 @@ export function mountAccount(widget: HTMLElement, dialog: HTMLDialogElement): vo
     show('done');
   }
 
+  /** "Logged in as …", plus, for a login held only in this tab, that closing the page logs out */
+  const doneText = (s: Session) =>
+    S(s.scheme === 'sr25519' ? 'acct.doneTextKey' : 'acct.doneText', { address: shortAddress(s.address) });
+
   /** Right after login. Suggest a passkey, or finish */
   async function afterLogin(seed: Uint8Array, s: Session) {
     heldSeed = seed;
+    heldScheme = s.scheme ?? 'ed25519';
+    d('passkey-memory-note').hidden = s.scheme !== 'sr25519';
     if (await canOfferPasskey(s.address)) show('passkey-offer');
-    else finish(S('acct.doneText', { address: shortAddress(s.address) }));
+    else finish(doneText(s));
+  }
+
+  /** Whether this browser has anything for the address: history, a credit key, or a passkey */
+  async function knownHere(address: string): Promise<boolean> {
+    try {
+      const [threads, bearer, vault] = await Promise.all([
+        idb.byAddress<unknown>('threads', address),
+        idb.get<unknown>('bearer', address),
+        storedPasskeys(),
+      ]);
+      return threads.length > 0 || Boolean(bearer) || vault.some((r) => r.address === address);
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * One seed gives two accounts (Ed25519: keys made here; sr25519: keys from Polkadot tools and the FLOP SDK).
+   * Pick the one the user has been using without asking: the one this browser knows, else the only one holding FLOP,
+   * else (neither holds any) the key made here. When both hold FLOP or the chain cannot be read, the user chooses,
+   * with each account's balance shown.
+   */
+  async function pickScheme(seed: Uint8Array): Promise<{ scheme: KeyScheme } | { ask: KeyKindRow[] }> {
+    const options = KEY_SCHEMES.map((scheme) => ({ scheme, address: publicIdentity(seed, scheme).address }));
+    const known = await Promise.all(options.map((o) => knownHere(o.address)));
+    if (known.filter(Boolean).length === 1) return { scheme: options[known.indexOf(true)]?.scheme ?? 'ed25519' };
+    const balances = await Promise.all(
+      options.map((o) => chain.freeBalance(o.address, timeoutSignal(READ_TIMEOUT_MS)).catch(() => undefined)),
+    );
+    if (balances.every((b) => b !== undefined)) {
+      const funded = balances.map((b) => b > 0n);
+      const n = funded.filter(Boolean).length;
+      if (n === 1) return { scheme: options[funded.indexOf(true)]?.scheme ?? 'ed25519' };
+      // Neither holds FLOP: most likely a key made here that has not received any yet
+      if (n === 0) return { scheme: 'ed25519' };
+    }
+    return { ask: options.map((o, i) => ({ ...o, balance: balances[i] })) };
+  }
+
+  function showKeyKinds(rows: KeyKindRow[]) {
+    const list = d('key-kind-rows');
+    list.replaceChildren();
+    for (const r of rows) {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'login__row';
+      btn.dataset.act = 'key-kind';
+      btn.dataset.scheme = r.scheme;
+      // The key made here comes first and is the default
+      if (r.scheme === 'ed25519') btn.dataset.primary = '';
+      const b = document.createElement('b');
+      b.textContent = S(r.scheme === 'sr25519' ? 'acct.keyKindPolkadot' : 'acct.keyKindSite');
+      const span = document.createElement('span');
+      span.textContent =
+        r.balance === undefined
+          ? S('acct.keyKindNoBalance', { address: shortAddress(r.address) })
+          : S('acct.keyKindDetail', { address: shortAddress(r.address), balance: formatFlop(r.balance) });
+      btn.append(b, span);
+      li.append(btn);
+      list.append(li);
+    }
+    show('key-kind');
+  }
+
+  /** Log in with a pasted seed. On failure the seed is wiped and the paste view says why */
+  async function loginPasted(seed: Uint8Array, scheme: KeyScheme) {
+    try {
+      await afterLogin(seed, await loginWithSeed(seed, scheme));
+    } catch (e) {
+      seed.fill(0);
+      show('paste');
+      d('paste-error').textContent = S(e instanceof SeedAccountTakenError ? 'acct.seedTaken' : 'acct.loginFailed');
+    }
   }
 
   function startCreate() {
@@ -449,7 +560,11 @@ export function mountAccount(widget: HTMLElement, dialog: HTMLDialogElement): vo
     back: () => {
       stopWallet();
       if (step === 'confirm') show('save');
-      else if (mode === 'passkey-setup') dlg.close();
+      else if (step === 'key-kind') {
+        pickSeed?.fill(0);
+        pickSeed = undefined;
+        show('paste');
+      } else if (mode === 'passkey-setup') dlg.close();
       // A wallet, its accounts, the install list and the key all sit under "one you have"
       // A wallet and its accounts go back to the view the wallet was picked in ("Continue with" sits on the first view)
       else if (step === 'wallet' || step === 'accounts') show(walletFrom);
@@ -469,6 +584,13 @@ export function mountAccount(widget: HTMLElement, dialog: HTMLDialogElement): vo
     account: (btn) => {
       const a = pendingAccounts.find((x) => x.address === btn?.dataset.address);
       if (a && pendingWallet) void useAccount(pendingWallet, a);
+    },
+    'key-kind': async (btn) => {
+      const seed = pickSeed;
+      const scheme = btn?.dataset.scheme;
+      if (!seed || (scheme !== 'ed25519' && scheme !== 'sr25519')) return;
+      pickSeed = undefined;
+      await loginPasted(seed, scheme);
     },
     wallets: showInstall,
     create: startCreate,
@@ -508,10 +630,10 @@ export function mountAccount(widget: HTMLElement, dialog: HTMLDialogElement): vo
     passkey: async () => {
       d('login-error').textContent = '';
       try {
-        const seed = await unlockWithPasskey();
+        const { seed, scheme } = await unlockWithPasskey();
         try {
-          const s = await loginWithSeed(seed);
-          finish(S('acct.doneText', { address: shortAddress(s.address) }));
+          const s = await loginWithSeed(seed, scheme);
+          finish(doneText(s));
         } finally {
           seed.fill(0);
         }
@@ -523,13 +645,17 @@ export function mountAccount(widget: HTMLElement, dialog: HTMLDialogElement): vo
       if (!heldSeed) return;
       d('passkey-error').textContent = '';
       try {
-        await registerPasskey(heldSeed, `FLOP AI Chat ${shortAddress(publicIdentity(heldSeed).address)}`);
+        await registerPasskey(
+          heldSeed,
+          `FLOP AI Chat ${shortAddress(publicIdentity(heldSeed, heldScheme).address)}`,
+          heldScheme,
+        );
         finish(S('acct.passkeyDone'));
       } catch (e) {
         d('passkey-error').textContent = passkeyMessage(e);
       }
     },
-    'skip-passkey': () => finish(S('acct.doneText', { address: shortAddress(session?.address ?? '') })),
+    'skip-passkey': () => (session ? finish(doneText(session)) : dlg.close()),
   };
 
   function passkeyMessage(e: unknown): string {
@@ -562,20 +688,44 @@ export function mountAccount(widget: HTMLElement, dialog: HTMLDialogElement): vo
     }
     d('paste-error').textContent = '';
     if (mode === 'passkey-setup') {
-      if (publicIdentity(seed).address !== session?.address) {
+      const scheme = session?.scheme ?? 'ed25519';
+      if (publicIdentity(seed, scheme).address !== session?.address) {
         seed.fill(0);
         d('paste-error').textContent = S('acct.otherKey');
         return;
       }
       heldSeed = seed;
+      heldScheme = scheme;
+      d('passkey-memory-note').hidden = scheme !== 'sr25519';
       show('passkey-offer');
       return;
     }
+    const submit = d<HTMLButtonElement>('paste-submit');
+    submit.disabled = true;
+    submit.textContent = S('acct.checkingKey');
+    const opened = openCount;
+    // Still the same dialog, on this view, logging in (not closed, reopened, gone back or setting up a passkey)
+    const current = () => dlg.el.open && opened === openCount && step === 'paste' && mode === 'login';
+    let picked: Awaited<ReturnType<typeof pickScheme>> | undefined;
     try {
-      await afterLogin(seed, await loginWithSeed(seed));
+      picked = await pickScheme(seed);
     } catch {
+      picked = undefined;
+    }
+    if (opened === openCount) {
+      submit.disabled = false;
+      submit.textContent = S('acct.loginBtn');
+    }
+    // The seed was not used: wipe it
+    if (!picked || !current()) {
       seed.fill(0);
-      d('login-error').textContent = S('acct.loginFailed');
+      if (!picked && current()) d('paste-error').textContent = S('acct.loginFailed');
+      return;
+    }
+    if ('scheme' in picked) await loginPasted(seed, picked.scheme);
+    else {
+      pickSeed = seed;
+      showKeyKinds(picked.ask);
     }
   });
 
@@ -712,6 +862,7 @@ export function mountAccount(widget: HTMLElement, dialog: HTMLDialogElement): vo
     w('acct-short').textContent = shortAddress(s.address);
     w('acct-address').textContent = s.address;
     w('acct-memory').hidden = s.persistent;
+    w('acct-memory').textContent = S(s.scheme === 'sr25519' ? 'acct.memoryOnlyKey' : 'acct.memoryOnly');
     w('acct-clear-status').textContent = '';
     const wallet = s.wallet;
     w('acct-wallet-k').hidden = !wallet;
@@ -731,7 +882,8 @@ export function mountAccount(widget: HTMLElement, dialog: HTMLDialogElement): vo
       return;
     }
     w('acct-expiry').textContent = s.persistent ? S('acct.until', { date: dateFmt.format(s.expiresAt) }) : '';
-    w('acct-passkey').hidden = !s.persistent || !(await canOfferPasskey(s.address));
+    // An sr25519 login is never stored, so a passkey is its way back (an Ed25519 memory-only login is a browser limit)
+    w('acct-passkey').hidden = !(s.persistent || s.scheme === 'sr25519') || !(await canOfferPasskey(s.address));
     w('acct-forget-passkey').hidden = !(await storedPasskeys()).some((r) => r.address === s.address);
   }
 
