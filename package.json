@@ -42,7 +42,7 @@
     "@noble/hashes": "2.4.0",
     "@polkadot/api": "17.0.2",
     "@scure/base": "2.4.0",
-    "@scure/sr25519": "0.2.0",
+    "@scure/sr25519": "2.4.0",
     "ai": "7.0.177",
     "astro": "7.4.13",
     "buffer": "6.0.3",
