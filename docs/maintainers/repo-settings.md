@@ -14,31 +14,31 @@ Confirm the exact menu names when setting up.
 
 Branch protection (a ruleset or classic branch protection) for `main`:
 
-- [ ] Require a pull request before merging.
-- [ ] Require the CI status checks to pass: the `verify` job of `ci.yml` (it passes only when `checks` and all four `e2e` parts succeeded) and the `pr-title` job of `pr-title.yml` (the PR title becomes the squashed commit message). The `manifest` and `attest` jobs run only on pushes to `main`, so do not require them.
-- [ ] Block force pushes and deletion.
-- [ ] Allow squash merging only (turn off merge commits and rebase merging in the repository settings).
+- [x] Require a pull request before merging. (set and read back through the API, 2026-12-01)
+- [x] Require the CI status checks to pass: the `verify` job of `ci.yml` (it passes only when `checks` and all four `e2e` parts succeeded) and the `pr-title` job of `pr-title.yml` (the PR title becomes the squashed commit message). The `manifest` and `attest` jobs run only on pushes to `main`, so do not require them. (set and read back through the API, 2026-12-01)
+- [x] Block force pushes and deletion. (set and read back through the API, 2026-12-01)
+- [x] Allow squash merging only (turn off merge commits and rebase merging in the repository settings). (set and read back through the API, 2026-12-01)
 - Deliberately **not** enabled: required signed commits and CODEOWNERS. They conflict with taking outside pull requests and become a formality with one maintainer.
 
 Security features:
 
-- [ ] Secret scanning and push protection on.
-- [ ] Code scanning with CodeQL on.
+- [x] Secret scanning and push protection on. (set and read back through the API, 2026-12-01)
+- [x] Code scanning with CodeQL on. (set and read back through the API, 2026-12-01)
 - [ ] Dependabot: security updates on (they are not subject to `cooldown`, so they arrive at once; read them like any other diff). Routine version updates wait after release through `cooldown` in `dependabot.yml`: patch 3 days, minor 7 days, major 14 days (`semver-patch-days` and so on; GitHub Actions supports only `default-days`, set to 7). Checked in GitHub Docs, "Dependabot options reference". Do not add auto-merge: it needs a workflow with write permission.
-- [ ] Private vulnerability reporting on (SECURITY.md and the issue template config link to it).
+- [x] Private vulnerability reporting on (SECURITY.md and the issue template config link to it). (set and read back through the API, 2026-12-01)
 
 Features to turn off:
 
-- [ ] Wiki.
-- [ ] Discussions.
-- [ ] Projects.
+- [x] Wiki. (set and read back through the API, 2026-12-01)
+- [x] Discussions. (set and read back through the API, 2026-12-01)
+- [x] Projects. (set and read back through the API, 2026-12-01)
 
 Actions settings:
 
-- [ ] Default `GITHUB_TOKEN` permission: read-only. A job that needs more gets it explicitly in its `permissions:` block: the `attest` job of `ci.yml` (`id-token` and `attestations` write) and the `deployed` job of `verify-deployed.yml` (`actions` and `attestations` read).
-- [ ] Approval required before workflows run for outside contributors. Set it to the strictest option that is offered for "fork pull request workflows" (confirm the name; at least "first-time contributors", preferably all outside contributors).
-- [ ] Do not let workflows create or approve pull requests.
-- [ ] Allow only the Actions you use, pinned to a full commit SHA.
+- [x] Default `GITHUB_TOKEN` permission: read-only. A job that needs more gets it explicitly in its `permissions:` block: the `attest` job of `ci.yml` (`id-token` and `attestations` write) and the `deployed` job of `verify-deployed.yml` (`actions` and `attestations` read). (set and read back through the API, 2026-12-01)
+- [x] Approval required before workflows run for outside contributors. Set it to the strictest option that is offered for "fork pull request workflows" (confirm the name; at least "first-time contributors", preferably all outside contributors). (set and read back through the API, 2026-12-01)
+- [x] Do not let workflows create or approve pull requests. (set and read back through the API, 2026-12-01)
+- [x] Allow only the Actions you use, pinned to a full commit SHA. (set and read back through the API, 2026-12-01)
 
 Workflow rules (keep them true when editing `.github/workflows/`):
 
