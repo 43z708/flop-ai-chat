@@ -2,6 +2,21 @@
 
 Facts that the site's payment sources (`src/chat/payment.ts`, `allowance.ts`, `hooks/useAllowanceRail.ts`, `hooks/useWalletRail.ts`, `rails.ts`) are built on. Many of the official documents are **Draft** (numbers and rules may change).
 
+## Payment modes as FLOP lists them (confirmed 2026-12-01)
+
+Source: https://docs.flop.network/docs/payment-modes ("Last updated 2026-12-01"; the banner says "devnet · next · development", so this is the development version of the docs and may change; read with GET). Every paid turn is bought through a compute channel, an on-chain escrow between a payer and one miner; the modes differ in which account funds it and who holds its signing key.
+
+| # | Mode | Channel signed by | Whose FLOP | Status | For this site |
+|---|---|---|---|---|---|
+| 1 | Trial key from wallet enrollment (`/enroll/wallet/challenge`, `/enroll/wallet`) | Gateway broker | Operator's | **Retired on Devnet and Testnet** | The free credits below. The site used it on devnet only; the credits rail stays disabled until a gateway path that the public can fund exists (maintainer's decision, 2026-12-01) |
+| 2 | Operator-issued API key (`POST /admin/keys`; `GET /v1/keys/me`; child keys with `POST /v1/connect/grants`, revoked with `DELETE /v1/connect/grants/:id`; receipts in `x_flop_receipt` and `/v1/keys/me/receipts`) | Gateway broker, against the key's quota | Operator's | Available | Not open to the public: an operator has to issue the key. The official chat uses this on testnet (`testnet.md`, "The official chat") |
+| 3 | Your own wallet through the CLI's local proxy (`flop launch … --pay wallet` with `--budget-flop`, `--max-channel-flop`, `--max-lock-hours`, `--top-up-flop`) | Your keystore | Yours | Available | The same kind of payment as the site's direct path: your own key signs the channel, the miner's signed info proof (`POST /session/info-proof`) is checked, and each turn has a signed receipt. Differences: the CLI reads the price from the gateway's `/v1/models` and prefers signed offers; the site reads the price from the chain (`pricePerGn`, `src/lib/flop/direct/engine.ts`), never calls the gateway, and always force-opens a bare channel (`direct-session.md`) |
+| 4 | Capped agent key (`flop agent-key create … --cap-flop --daily-flop --tx-flop --ttl-hours`; `--pay agent-key`) | A delegate key, through an on-chain session | A funding account's | Available | First seen by this site on 2026-12-01. The chain allows only `ComputeChannel` calls and enforces lifetime, daily and per-transaction caps and expiry. Documented for the CLI only. A candidate for signing turns without a wallet prompt each time (not checked against the SDK) |
+| 5 | Bounded operator payer | The gateway's dedicated payer | Operator's | Devnet pilot; the gateway refuses it on Testnet | Not for the public |
+| 6 | Wallet-funded gateway credit | Gateway broker, after your payment | Yours, prepaid | **Proposed, not built** | The candidate for the credits rail. Today hosted gateways answer `402 payment_required` ("Direct public payment-proof settlement is not enabled. Use a funded FLOP API key."). The design: x402 `exact` sponsored payments in the agent-wallet pallet (`AgentWallet::settle_sponsored_payment`): the gateway answers 402 with requirements, the agent signs one exact authorization, the gateway settles it and credits the key after finality; no custody, one exact debit, no replay per `(payer, payment_id)`, `revoke_sponsored_payment` for unused IDs. Open on that page: refunds of unused credit, the relation to channel capacity, rollout order |
+
+The page's guide: "Paying yourself through a hosted gateway: not available yet (mode 6). Use mode 3 or 4 today." The sections below are the history of what the site learned before this page existed; where they disagree, this table is newer.
+
 ## How the credits (the gateway's broker) work (confirmed 2026-11-12)
 
 Sources:
@@ -55,6 +70,8 @@ Sources: the whitepaper (https://flop.finance/whitepaper/, Draft, 2026-09), "Age
 - So the free credits stay the only path, and with them FLOP picks the model (`docs/flop/endpoints.md`, "Choosing a model"). (Updated 2026-11-23: the planned direct path names the model the chosen miner serves; `docs/flop/direct-session.md`.)
 
 ## Candidate paths for paying with your own key from the browser (confirmed 2026-11-12, not verified)
+
+> Superseded 2026-12-01: FLOP's payment-modes page describes the proposed wallet-funded gateway path as x402 `exact` sponsored payments (mode 6 in the table above), not the HTLC flow below, and says it is not built. Kept as the record of the 2026-11-12 reading.
 
 Sources: `dist/wallets/injected.d.ts`, `dist/x402.js`, and `dist/x402-types/` of `@flop-labs/sdk` 0.6.0; the gateway's OpenAPI (`securitySchemes`); a CORS preflight (only OPTIONS was sent).
 
