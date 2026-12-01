@@ -274,8 +274,9 @@ html[data-kb] .app { top: var(--vvt, 0px); bottom: auto; height: var(--vvh); }
 .setup-step[data-now='true'] .setup-step__content { display: grid; gap: var(--s-3); padding: var(--s-4) var(--s-5); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 0 var(--r-l) var(--r-l) 0; background: var(--surface); }
 .setup-step__content { display: grid; gap: var(--s-3); }
 .setup-step[data-status='error'] .setup-step__n { border-color: var(--error); background: var(--error-soft); color: var(--error); }
-/* A step running by itself: a ring turns around its number */
-.setup-step[data-status='busy'] .setup-step__n::after { content: ''; position: absolute; inset: -8px; border: 2px solid var(--accent-soft); border-top-color: var(--accent); border-radius: 50%; animation: deposit-ring 0.9s linear infinite; }
+/* A step running by itself: a small ring turns in place of its number */
+.setup-step[data-status='busy'] .setup-step__n { color: transparent; }
+.setup-step[data-status='busy'] .setup-step__n::after { content: ''; position: absolute; inset: 0; margin: auto; width: 14px; height: 14px; border: 2px solid color-mix(in srgb, var(--on-accent) 35%, transparent); border-top-color: var(--on-accent); border-radius: 50%; animation: deposit-ring 0.9s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .setup-step[data-status='busy'] .setup-step__n::after { animation-duration: 2.4s; } }
 .setup-step__title { flex: 1; font-size: var(--t-body); font-weight: var(--w-strong); line-height: 1.5; }
 .setup-step[data-status='todo']:not([data-now='true']) .setup-step__title { color: var(--muted); }
