@@ -22,7 +22,53 @@ export class DirectPool {
   async turn() { throw new Error('no turns here'); }
 }`;
 
-async function readyDirect(page: Page) {
+// A fake that deposits and answers: the steps of the open and of the answer come a moment apart, like the engine's
+const DEPOSIT_ENGINE = `
+const caps = { turnPlanck: 1n, openPlanck: 69000000000000000n, maxChannelPlanck: 69000000000000000n, topUpPlanck: 1n, budgetPlanck: 276000000000000000n };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+export class MinersBusyError extends Error { constructor(w) { super('busy'); this.code = 'MINERS_BUSY'; this.which = w; } }
+export class CapsChangedError extends Error { constructor() { super('caps'); this.code = 'CAPS_CHANGED'; } }
+export class FundsShortError extends Error { constructor() { super('balance too low'); this.code = 'FUNDS_SHORT'; } }
+export const TURNS_PER_CHANNEL = 10;
+export class DirectPool {
+  active = false;
+  settling = false;
+  static async connect(o) { const p = new DirectPool(); p.o = o; setTimeout(() => o.onChange(), 10); return p; }
+  async caps() { return caps; }
+  async loads() { return new Map([['omakase-miner-0002', { seatsFree: 15, seatsTotal: 16 }]]); }
+  async models() { return new Map(); }
+  status() {
+    return {
+      ...(this.active ? { activeMinerId: 'omakase-miner-0002' } : {}),
+      openPlanck: this.active ? caps.maxChannelPlanck : 0n,
+      settling: this.settling ? 1 : 0,
+      settlingPlanck: this.settling ? caps.maxChannelPlanck : 0n,
+      models: { 'omakase-miner-0002': 'qwen/qwen3-14b' },
+    };
+  }
+  spent() { return 0n; }
+  isEnded() { return false; }
+  closeActive() {
+    if (!this.active) return;
+    this.active = false;
+    this.settling = true;
+    this.o.onChange();
+    setTimeout(() => { this.settling = false; this.o.onChange(); }, 400);
+  }
+  dispose() {}
+  async turn(messages, t) {
+    if (!this.active) {
+      for (const s of ['verify', 'deposit', 'ack', 'connect']) { t.onStep?.(s); await wait(250); }
+      this.active = true;
+      this.o.onChange();
+    }
+    for (const s of ['answer', 'check', 'record']) { t.onStep?.(s); await wait(150); }
+    window.__turns = [...(window.__turns ?? []), messages.map((m) => m.content).join(' | ')];
+    return { text: 'OK', miner: { id: 'omakase-miner-0002', address: '5GNJqTPyNqANBkUVMN1LPPrxXnFouWXoe2wNSmmEoLctxiZY' }, model: 'qwen/qwen3-14b', channelId: '0x01' };
+  }
+}`;
+
+async function readyDirect(page: Page, engine = FAKE_ENGINE, keepDialog = false) {
   // A visual viewport the test can shrink, as the keyboard does (e2e/keyboard.spec.ts)
   await page.addInitScript(() => {
     const vv = Object.assign(new EventTarget(), {
@@ -36,15 +82,63 @@ async function readyDirect(page: Page) {
     (window as unknown as { __vv: typeof vv }).__vv = vv;
   });
   await mockAll(page, { payment: 'unset', fundedAfterFaucet: true });
-  await page.route(/\/_astro\/pool\.[^/]+\.js$/, (r) =>
-    r.fulfill({ contentType: 'text/javascript', body: FAKE_ENGINE }),
-  );
+  await page.route(/\/_astro\/pool\.[^/]+\.js$/, (r) => r.fulfill({ contentType: 'text/javascript', body: engine }));
   await page.goto('/ja/');
   await loginWithKey(page, '0c'.repeat(32), JA_LABELS);
   // The faucet step (the mock funds the account after it)
   await page.locator('[data-step="funds"]').getByRole('button').first().click();
   await expect(page.locator('.chat__input')).toBeVisible({ timeout: 30_000 });
+  // Once ready, the miner dialog asks where to start; these tests choose later unless they test the dialog
+  const dialog = page.locator('[data-el="miner-dialog"]');
+  await expect(dialog).toBeVisible();
+  if (!keepDialog) {
+    await dialog.getByRole('button', { name: 'あとで選ぶ' }).click();
+    await expect(dialog).toHaveCount(0);
+  }
 }
+
+test('paying directly starts from the miner dialog: choosing deposits, the steps show with a test message that stays out of the chat, then the deposit panel is open with Settle and can be closed', async ({
+  page,
+}) => {
+  test.setTimeout(90_000);
+  await readyDirect(page, DEPOSIT_ENGINE, true);
+  const dialog = page.locator('[data-el="miner-dialog"]');
+  await expect(dialog.getByRole('heading')).toHaveText('どのマイナーで始めますか');
+  await expect(dialog).toContainText('0.069 $FLOP を預け、動作確認のメッセージを 1 回送ります');
+  await dialog.locator('[data-miner="auto"]').click();
+  await expect(dialog).toHaveCount(0);
+
+  // The steps of the deposit, then the test message, each with a turning ring while it runs
+  const overlay = page.locator('[data-el="deposit-overlay"]');
+  await expect(overlay).toContainText('0.069 $FLOP を預けています');
+  await expect(overlay.locator('li[data-state="now"]')).toHaveCount(1);
+  await expect(overlay.locator('li[data-state="now"]')).toContainText('動作確認のメッセージを送る', {
+    timeout: 10_000,
+  });
+  await expect(overlay).toHaveCount(0, { timeout: 10_000 });
+
+  // The test message went to the miner but is not in the chat
+  expect(await page.evaluate(() => (window as unknown as { __turns: string[] }).__turns)).toEqual([
+    'Reply with the single word OK.',
+  ]);
+  await expect(page.locator('.msg')).toHaveCount(0);
+
+  // The panel is open from the start; × closes it and the labelled button opens it again
+  const panel = page.locator('[data-el="deposit-panel"]');
+  const fab = page.locator('[data-el="deposit-fab"]');
+  await expect(panel).toContainText('Omakase のマイナーと接続中');
+  await expect(panel).toContainText('0.069 $FLOP を預けています');
+  await expect(fab).toContainText('マイナーと接続中');
+  await page.locator('[data-el="deposit-close"]').click();
+  await expect(panel).toHaveCount(0);
+  await fab.click();
+  await expect(panel).toBeVisible();
+
+  // Settle: the button says so while it runs, then goes away
+  await panel.getByRole('button', { name: '精算する' }).click();
+  await expect(fab).toContainText('精算中');
+  await expect(fab).toHaveCount(0, { timeout: 10_000 });
+});
 
 test('paying directly on a phone: the destination is a small button in the bar, and the caps and the author disclosure stay under the input, also with the keyboard up', async ({
   page,

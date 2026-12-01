@@ -3,7 +3,6 @@
 // hides it; the floating button (DepositFab) brings it back.
 import { useT } from '../hooks/contexts';
 import { formatPlanck, OPEN_STEPS, type DepositView } from '../wallet';
-import { Spinner } from './Loading';
 import { useNow } from './DepositFab';
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
@@ -40,9 +39,7 @@ export function DepositOverlay({
               data-state={i < at ? 'done' : i === at ? 'now' : 'todo'}
               aria-current={i === at ? 'step' : undefined}
             >
-              <span className="deposit-overlay__mark" aria-hidden="true">
-                {i === at ? <Spinner /> : null}
-              </span>
+              <span className="deposit-overlay__mark" aria-hidden="true" />
               <span>
                 {t(`chat.deposit.step.${s}`)}
                 {i === at && s === 'deposit' && opening.walletSigns ? (

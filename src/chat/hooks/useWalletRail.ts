@@ -34,6 +34,8 @@ import {
   IDLE_ASK_MS,
   IDLE_CLOSE_MS,
   isOpenStep,
+  PROBE_MAX_TOKENS,
+  PROBE_MESSAGES,
   TURN_STEP_NOTE,
   WALLET_MIN_BALANCE,
   type DepositView,
@@ -422,6 +424,8 @@ export function useWalletRail(session: Session, enabled: boolean, selected = fal
       onText: (full: string) => void,
       onNote?: (key: string) => void,
       tools?: readonly unknown[],
+      /** The test message after a deposit: its answer steps show as the overlay's last step */
+      probe = false,
     ) => {
       if (!live()) throw new Error('the login has ended');
       // Nothing is signed before the caps are known (they show under the input; sending is the go-ahead)
@@ -453,6 +457,15 @@ export function useWalletRail(session: Session, enabled: boolean, selected = fal
                   since: o?.since ?? at,
                   walletSigns: session.tx.mode === 'wallet',
                 }));
+                return;
+              }
+              if (probe) {
+                const at = Date.now();
+                setOpening((o) =>
+                  o?.step === 'test'
+                    ? o
+                    : { step: 'test', stepAt: at, since: o?.since ?? at, walletSigns: session.tx.mode === 'wallet' },
+                );
                 return;
               }
               setOpening(undefined);
@@ -489,6 +502,39 @@ export function useWalletRail(session: Session, enabled: boolean, selected = fal
     [live, connect, armIdle, readLoads, session],
   );
 
+  /** The miner dialog: shown by itself once per page when the method is ready and nothing is deposited */
+  const [asked, setAsked] = useState(false);
+  /**
+   * Start from the miner dialog: deposit with the chosen miner and send one test message (not shown in the chat), so
+   * the first real message is answered at once and no channel is left without an answer.
+   */
+  const begin = useCallback(
+    async (c: MinerChoice) => {
+      setAsked(true);
+      choiceRef.current = c;
+      setChoice(c);
+      try {
+        await turn(
+          PROBE_MESSAGES,
+          PROBE_MAX_TOKENS,
+          new AbortController().signal,
+          () => undefined,
+          undefined,
+          undefined,
+          true,
+        );
+      } catch (e) {
+        if (!live()) return;
+        const f = directFailureOf(e);
+        if (f.reopen) closeChat();
+        if (f.funds) void readBalance();
+        toast({ kind: 'error', text: tRef.current(f.key) });
+        // Pick again (another miner, or the same one once it is free)
+        setAsked(false);
+      }
+    },
+    [turn, live, closeChat, readBalance],
+  );
   const settleNow = useCallback(() => closeChat(), [closeChat]);
   const keep = useCallback(() => armIdle(), [armIdle]);
   const deposit: DepositView | undefined = !active
@@ -658,6 +704,9 @@ export function useWalletRail(session: Session, enabled: boolean, selected = fal
       models: shownModels,
       ...(pool.activeMinerId ? { activeMinerId: pool.activeMinerId } : {}),
       ...(caps ? { caps } : {}),
+      begin: (c: MinerChoice) => void begin(c),
+      asking: state.status === 'ready' && !asked && !deposit,
+      dismiss: () => setAsked(true),
     },
     fund,
     claim,

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { LISTED_MINERS } from '../../lib/flop/direct/miners';
-import type { MinerLoad } from '../../lib/flop/direct/route';
+import type { MinerChoice, MinerLoad } from '../../lib/flop/direct/route';
 import { useLocale, useT } from '../hooks/contexts';
 import type { PaymentRail } from '../payment';
 import { formatPlanck } from '../wallet';
@@ -35,41 +35,50 @@ export function MinerChoices({
   route,
   disabled,
   label: shown = true,
+  onStart,
 }: {
   route: Route;
   disabled?: boolean;
   label?: boolean;
+  /** Each row starts with that miner at once (the miner dialog) instead of being a choice for the next message */
+  onStart?: (c: MinerChoice) => void;
 }) {
   const t = useT();
   const label = useId();
+  const pick = (c: MinerChoice) => (onStart ? onStart(c) : route.choose(c));
+  const radio = (c: MinerChoice) => (onStart ? {} : { role: 'radio' as const, 'aria-checked': route.choice === c });
   return (
     <div className="choice-group" data-el="miners">
       <p className={shown ? 'choice-group__label' : 'sr-only'} id={label}>
         {t('chat.route.label')}
       </p>
-      <div className="choices choices--one" role="radiogroup" aria-labelledby={label}>
+      <div
+        className="choices choices--one"
+        role={onStart ? 'group' : 'radiogroup'}
+        aria-labelledby={label}
+        data-start={onStart ? '' : undefined}
+      >
         <button
           type="button"
-          role="radio"
+          {...radio('auto')}
           className="choice choice--row"
           data-miner="auto"
-          aria-checked={route.choice === 'auto'}
           disabled={disabled}
-          onClick={() => route.choose('auto')}
+          onClick={() => pick('auto')}
         >
           <span className="choice__head">{t('chat.route.auto')}</span>
           <span className="choice__line">{t('chat.route.autoNote')}</span>
+          {onStart ? <span className="choice__go">{t('chat.start.go')}</span> : null}
         </button>
         {LISTED_MINERS.map((m) => (
           <button
             key={m.id}
             type="button"
-            role="radio"
+            {...radio(m.id)}
             className="choice choice--row"
             data-miner={m.id}
-            aria-checked={route.choice === m.id}
             disabled={disabled}
-            onClick={() => route.choose(m.id)}
+            onClick={() => pick(m.id)}
           >
             <span className="choice__head">{t('chat.direct.minerName', { op: m.operator })}</span>
             <span className="choice__line choice__meta">
@@ -82,6 +91,7 @@ export function MinerChoices({
                 {t('chat.direct.authorInvolved')}
               </span>
             ) : null}
+            {onStart ? <span className="choice__go">{t('chat.start.go')}</span> : null}
           </button>
         ))}
       </div>

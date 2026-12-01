@@ -168,6 +168,11 @@ export interface PaymentRail {
     models: Readonly<Record<string, string>>;
     /** Once connected: the most one channel and this page may lock (planck), shown above the input */
     caps?: { channelPlanck: bigint; budgetPlanck: bigint };
+    /** Deposit with this miner and send the test message (the miner dialog) */
+    begin(c: MinerChoice): void;
+    /** Whether the miner dialog should be on screen (once per page, until a choice or "Later") */
+    asking: boolean;
+    dismiss(): void;
   };
   /** Step funds: receive from the faucet. Call only when the user presses the button */
   fund(): Promise<void>;

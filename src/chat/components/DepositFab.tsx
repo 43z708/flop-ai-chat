@@ -30,7 +30,8 @@ export function DepositFab({
   onShowOpening: () => void;
 }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
+  // Open from the start: a dot alone would not say what it is. The × closes it; the button opens it again
+  const [open, setOpen] = useState(true);
   const idle = deposit.phase === 'idle';
   const now = useNow(idle);
   const left = deposit.idleUntil === undefined ? 0 : Math.max(0, Math.ceil((deposit.idleUntil - now) / 1000));
@@ -59,7 +60,22 @@ export function DepositFab({
           aria-label={title}
           data-el="deposit-panel"
         >
-          <strong>{title}</strong>
+          <div className="deposit-fab__head">
+            <strong>{title}</strong>
+            {idle ? null : (
+              <button
+                type="button"
+                className="deposit-fab__x"
+                data-el="deposit-close"
+                aria-label={t('chat.deposit.close')}
+                onClick={() => setOpen(false)}
+              >
+                <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+                  <path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                </svg>
+              </button>
+            )}
+          </div>
           <span className="deposit-fab__sub" aria-live={idle ? 'polite' : undefined}>
             {sub}
           </span>
@@ -103,6 +119,15 @@ export function DepositFab({
         onClick={() => (deposit.phase === 'opening' ? onShowOpening() : setOpen((o) => !o))}
       >
         {busy ? <Spinner tone="ink" /> : <span className="deposit-fab__dot" aria-hidden="true" />}
+        <span className="deposit-fab__label" aria-hidden="true">
+          {t(
+            deposit.phase === 'opening'
+              ? 'chat.deposit.opening'
+              : deposit.phase === 'settling'
+                ? 'chat.deposit.settling'
+                : 'chat.deposit.connected',
+          )}
+        </span>
       </button>
     </div>
   );

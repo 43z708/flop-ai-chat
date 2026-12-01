@@ -13,6 +13,7 @@ import { BudgetBar } from './BudgetBar';
 import { Composer } from './Composer';
 import { DepositFab } from './DepositFab';
 import { DepositOverlay } from './DepositOverlay';
+import { MinerDialog } from './MinerDialog';
 import { HistorySidebar } from './HistorySidebar';
 import { PaymentPicker } from './PaymentPicker';
 import { ResumeBar } from './ResumeBar';
@@ -116,6 +117,9 @@ export function ChatSession({ session, locale }: { session: Session; locale: str
             ) : null}
             <ThreadPrimitive.Root className="chat__thread-root">
               <Toaster closeLabel={t('chat.toast.close')} />
+              {source === 'wallet' && ready && rail.route?.asking && !opening ? (
+                <MinerDialog route={rail.route} />
+              ) : null}
               {opening && overlayHiddenFor !== opening.since ? (
                 <DepositOverlay
                   opening={opening}
