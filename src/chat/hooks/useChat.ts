@@ -26,7 +26,7 @@ const isCurrent = (readAt: number | undefined) => readAt !== undefined && Date.n
 export function useChat(session: Session, locale: string, rail: PaymentRail) {
   const t = useT();
   const { state, budget } = rail;
-  const ready = state.status === 'ready' && budget !== undefined && rail.limits !== undefined;
+  const ready = state.status === 'ready' && budget !== undefined && rail.limits !== undefined && !rail.locked;
   const [threads, setThreads] = useState<ThreadData[]>([]);
   const [current, setCurrent] = useState<ThreadData | null>(null);
   const [running, setRunning] = useState(false);

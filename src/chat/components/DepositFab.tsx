@@ -19,16 +19,7 @@ export function useNow(on: boolean): number {
   return now;
 }
 
-export function DepositFab({
-  deposit,
-  locale,
-  onShowOpening,
-}: {
-  deposit: DepositView;
-  locale: string;
-  /** While opening, the button brings the steps back (DepositOverlay) */
-  onShowOpening: () => void;
-}) {
+export function DepositFab({ deposit, locale }: { deposit: DepositView; locale: string }) {
   const t = useT();
   // Open from the start: a dot alone would not say what it is. The × closes it; the button opens it again
   const [open, setOpen] = useState(true);
@@ -116,7 +107,8 @@ export function DepositFab({
         aria-label={`${title}. ${sub}`}
         aria-expanded={deposit.phase === 'opening' ? undefined : shown}
         aria-controls={shown ? 'deposit-panel' : undefined}
-        onClick={() => (deposit.phase === 'opening' ? onShowOpening() : setOpen((o) => !o))}
+        disabled={deposit.phase === 'opening'}
+        onClick={() => setOpen((o) => !o)}
       >
         {busy ? <Spinner tone="ink" /> : <span className="deposit-fab__dot" aria-hidden="true" />}
         <span className="deposit-fab__label" aria-hidden="true">

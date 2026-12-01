@@ -8,7 +8,7 @@ import type { FailureView, RecentResult as Recent } from '../failure';
 import { EndedNotice } from './EndedNotice';
 import { FailureNotice } from './FailureNotice';
 import { RecentResult } from './RecentResult';
-import { RoutePicker, RouteNote } from './MinerRoute';
+import { RouteNote } from './MinerRoute';
 
 // Stable references (AuiIf re-selects when `condition` changes identity)
 const isIdle: AuiIf.Condition = (s) => !s.thread.isRunning;
@@ -153,7 +153,6 @@ export function Composer({
         <div className="chat__composer-bar">
           <div className="chat__composer-tools">
             <ToolsChip tools={tools} />
-            {route ? <RoutePicker route={route} disabled={running} /> : null}
           </div>
           <AuiIf condition={isIdle}>
             <ComposerPrimitive.Send className="btn chat__send">{t('chat.send')}</ComposerPrimitive.Send>

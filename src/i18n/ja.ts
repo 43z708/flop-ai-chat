@@ -537,7 +537,7 @@ export const ja = {
   'chat.direct.setupLead': 'アカウントから、ゲートウェイを通さずにマイナーへ直接払います。',
   'chat.direct.fundsBody': '{min} $FLOP 以上あれば始められます。ネットワーク手数料もここから払います。',
   'chat.direct.minerTitle': 'マイナーと上限を確かめる',
-  'chat.direct.minerBody': '自動選択では、空き枠が多いマイナーに預けます。送る前ならいつでも変えられます。',
+  'chat.direct.minerBody': 'つながったら、どのマイナーで始めるかを選びます。',
   'chat.direct.minerName': '{op} のマイナー',
   'chat.direct.authorInvolved': 'このサイトの作者が運営に携わっているマイナーです。',
   'chat.direct.connectingSlow': 'チェーンの応答が遅くなっています。接続を続けています（最大 1 分ほど）…',
@@ -568,12 +568,10 @@ export const ja = {
   'chat.deposit.step.ack': 'マイナーが受け付ける',
   'chat.deposit.step.connect': 'マイナーが準備する',
   'chat.deposit.openingNote': 'ふだんは 1 分ほどかかります（経過 {t}）。',
-  'chat.deposit.hide': '裏で待つ',
   'chat.start.title': 'どのマイナーで始めますか',
   'chat.start.lead':
     '選ぶと、そのマイナーに {p} $FLOP を預け、動作確認のメッセージを 1 回送ります（チャットには残りません）。1 分ほどかかります。精算すると、預けた全額がマイナーに支払われます。',
   'chat.start.go': '預けて始める',
-  'chat.start.later': 'あとで選ぶ',
   'chat.deposit.connected': 'マイナーと接続中',
   'chat.deposit.close': '閉じる',
   'chat.deposit.step.test': '動作確認のメッセージを送る',
@@ -620,7 +618,6 @@ export const ja = {
   'chat.resume.claim': 'クレジットを受け取ると、このチャットを続けられます。',
   'chat.route.caps':
     '上限：1 回の預け入れ {channel} $FLOP、このページで合計 {budget} $FLOP。預けた額は戻りません。預けていなければ、送ったときに預けます。',
-  'chat.route.change': '次のメッセージの送り先を変える',
   'chat.route.capsShort':
     '上限は 1 回の預け入れ {channel} $FLOP、このページで合計 {budget} $FLOP です。預けた額は戻りません。',
   'chat.route.readBy': 'メッセージは {op} のマイナーに届き、マイナーが読めます。',

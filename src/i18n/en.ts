@@ -543,8 +543,7 @@ export const en = {
   'chat.direct.setupLead': 'Your account pays the miner directly, without FLOP’s gateway.',
   'chat.direct.fundsBody': 'You can start with {min} $FLOP or more. Network fees come out of it too.',
   'chat.direct.minerTitle': 'Check the miner and limits',
-  'chat.direct.minerBody':
-    'Automatic sends each channel to the miner with the most free seats. You can change it before any message.',
+  'chat.direct.minerBody': 'Once connected, you choose which miner to start with.',
   'chat.direct.minerName': '{op}’s miner',
   'chat.direct.authorInvolved': 'The author of this site is involved in running this miner.',
   'chat.direct.connectingSlow': 'The chain is answering slowly. Still connecting (up to about a minute)…',
@@ -575,12 +574,10 @@ export const en = {
   'chat.deposit.step.ack': 'The miner accepts it',
   'chat.deposit.step.connect': 'The miner gets ready',
   'chat.deposit.openingNote': 'This usually takes about a minute ({t} so far).',
-  'chat.deposit.hide': 'Wait in the background',
   'chat.start.title': 'Which miner do you want to use?',
   'chat.start.lead':
     'Picking one deposits {p} $FLOP with that miner and sends one test message (not kept in the chat). It takes about a minute. Settling pays the whole deposit to the miner.',
   'chat.start.go': 'Deposit and start',
-  'chat.start.later': 'Choose later',
   'chat.deposit.connected': 'Connected to a miner',
   'chat.deposit.close': 'Close',
   'chat.deposit.step.test': 'Send a test message',
@@ -626,7 +623,6 @@ export const en = {
   'chat.resume.claim': 'Get credits to continue this chat.',
   'chat.route.caps':
     'Limits: {channel} $FLOP per deposit, {budget} $FLOP in all on this page. Deposits aren’t returned. A send makes a deposit when none is held.',
-  'chat.route.change': 'Change where the next message goes',
   'chat.route.capsShort':
     'Up to {channel} $FLOP per deposit and {budget} $FLOP in all on this page. Deposits aren’t returned.',
   'chat.route.readBy': 'Messages go to {op}’s miners, who can read them.',

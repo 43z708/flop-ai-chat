@@ -1,6 +1,6 @@
 // The steps of making a deposit with a miner (opening a channel), over the chat while the first message waits for it.
-// It usually takes about a minute: each step says what is awaited and how long it has taken. "Wait in the background"
-// hides it; the floating button (DepositFab) brings it back.
+// It usually takes about a minute: each step says what is awaited and how long it has taken. Messages can be sent
+// once it is done.
 import { useT } from '../hooks/contexts';
 import { formatPlanck, OPEN_STEPS, type DepositView } from '../wallet';
 import { useNow } from './DepositFab';
@@ -11,12 +11,10 @@ export function DepositOverlay({
   opening,
   planck,
   locale,
-  onHide,
 }: {
   opening: NonNullable<DepositView['opening']>;
   planck: bigint;
   locale: string;
-  onHide: () => void;
 }) {
   const t = useT();
   const now = useNow(true);
@@ -53,9 +51,6 @@ export function DepositOverlay({
         <p className="deposit-overlay__note" aria-live="polite">
           {t('chat.deposit.openingNote', { t: clock(total) })}
         </p>
-        <button type="button" className="btn btn--quiet" data-el="deposit-overlay-hide" onClick={onHide}>
-          {t('chat.deposit.hide')}
-        </button>
       </div>
     </div>
   );

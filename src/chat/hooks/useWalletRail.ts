@@ -502,15 +502,15 @@ export function useWalletRail(session: Session, enabled: boolean, selected = fal
     [live, connect, armIdle, readLoads, session],
   );
 
-  /** The miner dialog: shown by itself once per page when the method is ready and nothing is deposited */
-  const [asked, setAsked] = useState(false);
+  /** A start from the miner dialog is running (from the click until the first step reports) */
+  const [starting, setStarting] = useState(false);
   /**
    * Start from the miner dialog: deposit with the chosen miner and send one test message (not shown in the chat), so
    * the first real message is answered at once and no channel is left without an answer.
    */
   const begin = useCallback(
     async (c: MinerChoice) => {
-      setAsked(true);
+      setStarting(true);
       choiceRef.current = c;
       setChoice(c);
       try {
@@ -528,9 +528,10 @@ export function useWalletRail(session: Session, enabled: boolean, selected = fal
         const f = directFailureOf(e);
         if (f.reopen) closeChat();
         if (f.funds) void readBalance();
+        // The dialog comes back: pick again (another miner, or the same one once it is free)
         toast({ kind: 'error', text: tRef.current(f.key) });
-        // Pick again (another miner, or the same one once it is free)
-        setAsked(false);
+      } finally {
+        if (mounted.current) setStarting(false);
       }
     },
     [turn, live, closeChat, readBalance],
@@ -697,6 +698,8 @@ export function useWalletRail(session: Session, enabled: boolean, selected = fal
           }
         : undefined,
     ...(deposit ? { deposit } : {}),
+    // Messages go only while a deposit is held (made from the miner dialog, with its test message)
+    locked: deposit?.phase !== 'open' && deposit?.phase !== 'idle',
     route: {
       choice,
       choose,
@@ -705,8 +708,8 @@ export function useWalletRail(session: Session, enabled: boolean, selected = fal
       ...(pool.activeMinerId ? { activeMinerId: pool.activeMinerId } : {}),
       ...(caps ? { caps } : {}),
       begin: (c: MinerChoice) => void begin(c),
-      asking: state.status === 'ready' && !asked && !deposit,
-      dismiss: () => setAsked(true),
+      // Nothing can be sent without a deposit: the dialog is on screen whenever none is held or being made
+      asking: state.status === 'ready' && !starting && !deposit,
     },
     fund,
     claim,

@@ -432,12 +432,6 @@ html:lang(ja) .md p, html:lang(ja) .md li { line-height: 1.9; }
   .chat__send { min-width: 4.5rem; white-space: nowrap; }
   /* With the destination in the bar too, the input keeps room: the bar may shrink, the tools chip shows only its mark
      (its name stays for screen readers), the miner's id in the destination is dropped and its name may be cut */
-  .chat__composer:has(.route-pick) .chat__input { min-width: 7rem; }
-  .chat__composer:has(.route-pick) .chat__composer-bar { flex: 0 1 auto; min-width: 0; }
-  .chat__composer-tools:has(.route-pick) .tools-chip { padding: 0 10px; }
-  .chat__composer-tools:has(.route-pick) .tools-chip__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .route-pick__now { display: none; }
-  .chat__composer .route-pick__btn { max-width: 8rem; padding: 0 8px; }
 }
 .chat__composer:focus-within { border-color: var(--ink); outline: 3px solid var(--accent); outline-offset: 1px; }
 .chat__input { width: 100%; min-width: 0; min-height: 44px; max-height: 200px; padding: var(--s-2) 0; border: 0; border-radius: 0; background: none; color: var(--ink); font: inherit; font-size: max(16px, var(--t-body)); resize: none; outline: none; box-shadow: none; }
@@ -515,32 +509,9 @@ html:lang(ja) .md p, html:lang(ja) .md li { line-height: 1.9; }
 /* The destination in the composer bar, like the model picker of other AI chat apps: a quiet button with a chevron,
    opening the choices in a panel above it (the same panel as the menus at the bottom left) */
 .chat__composer-tools { display: flex; align-items: center; gap: var(--s-1); min-width: 0; }
-.route-pick { min-width: 0; }
 /* The panel is placed against the input box, so it never runs off a phone screen */
 .chat__composer { position: relative; }
-.route-pick__btn { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 36px; padding: 0 10px 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: var(--t-ui); font-weight: var(--w-strong); cursor: pointer; white-space: nowrap; }
-.route-pick__btn > span { overflow: hidden; text-overflow: ellipsis; }
-.route-pick__btn:hover, .route-pick__btn[aria-expanded="true"] { background: var(--sand); }
-.route-pick__btn:disabled { color: var(--muted); cursor: not-allowed; background: transparent; }
-.route-pick__now { color: var(--muted); font-family: var(--mono); font-size: var(--t-meta); font-weight: var(--w-regular); }
-.route-pick__chev { flex: none; color: var(--muted); transition: transform .15s; }
-.route-pick__btn[aria-expanded="true"] .route-pick__chev { transform: rotate(180deg); }
-.route-pick__panel { position: absolute; bottom: calc(100% + 8px); left: 0; z-index: 30; display: grid; gap: var(--s-2); width: min(400px, 100%); max-height: min(60dvh, 520px); overflow-y: auto; overscroll-behavior: contain; padding: var(--s-3); border: 1px solid var(--ink); border-radius: var(--r-l); background: var(--surface); font-size: var(--t-ui); }
-.route-pick__title { font-size: var(--t-meta); font-weight: var(--w-strong); color: var(--muted); }
-.route-pick__panel .choice-group { gap: var(--s-2); }
 /* Inside the panel the choices are menu rows: no card, a check on the picked one, a tint on hover */
-.route-pick__panel .choices { gap: 2px; }
-.route-pick__panel .choice { gap: 2px; padding: var(--s-2) var(--s-3); border: 0; border-radius: var(--r-m); background: transparent; }
-.route-pick__panel .choice:hover:not(:disabled), .route-pick__panel .choice:focus-visible { background: var(--sand); }
-.route-pick__panel .choice[aria-checked='true'] { box-shadow: none; background: transparent; }
-.route-pick__panel .choice[aria-checked='true']:hover { background: var(--sand); }
-.route-pick__panel .choice__head::before { content: ''; width: 16px; height: auto; border: 0; border-radius: 0; background: none; text-align: center; }
-.route-pick__panel .choice[aria-checked='true'] .choice__head::before { content: '✓'; background: none; color: var(--accent); }
-.route-pick__panel .choice__head { gap: var(--s-2); }
-.route-pick__panel .choice > :not(.choice__head):not(.choice__state) { margin-left: calc(16px + var(--s-2)); }
-.route-pick__panel .choice__line { font-size: var(--t-meta); line-height: 1.5; }
-.route-pick__panel .hint { margin-left: var(--s-3); }
-@media (prefers-reduced-motion: reduce) { .route-pick__chev { transition: none; } }
 .route-note { color: var(--muted); }
 .route { max-width: 760px; width: 100%; margin-inline: auto; display: grid; gap: var(--s-2); }
 .route__line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-3); font-size: var(--t-ui); }

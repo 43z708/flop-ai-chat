@@ -155,6 +155,8 @@ export interface PaymentRail {
      */
     tools: { available: true } | { available: false; reason: 'model' | 'key' };
   };
+  /** wallet: nothing can be sent now although the method is ready (no deposit is held: the miner dialog first) */
+  locked?: boolean;
   /** wallet: the deposit with a miner while one is being made, open or settling (the floating button) */
   deposit?: DepositView;
   /** wallet: which miner the next channel goes to ('auto' or a listed miner), and every listed miner's seats */
@@ -170,9 +172,8 @@ export interface PaymentRail {
     caps?: { channelPlanck: bigint; budgetPlanck: bigint };
     /** Deposit with this miner and send the test message (the miner dialog) */
     begin(c: MinerChoice): void;
-    /** Whether the miner dialog should be on screen (once per page, until a choice or "Later") */
+    /** Whether the miner dialog is on screen: ready, and nothing deposited or being deposited */
     asking: boolean;
-    dismiss(): void;
   };
   /** Step funds: receive from the faucet. Call only when the user presses the button */
   fund(): Promise<void>;

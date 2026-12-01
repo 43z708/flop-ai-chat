@@ -45,13 +45,10 @@ test('logged in: the faucet claim is signed by the account and sent to the testn
     true,
   );
 
-  // Step 3 lists the testnet miners, with who runs it
+  // Step 3 connects; the testnet miners are chosen in a dialog once connected (e2e/composer-route.spec.ts)
   const direct = page.locator('[data-step="direct"]');
-  await expect(direct.getByRole('radio', { name: /Omakase’s miner/ })).toHaveCount(5, { timeout: 15_000 });
-  await expect(direct.locator('[data-miner="omakase-tn-0001"]')).toBeVisible();
-  await expect(direct.locator('[data-miner="omakase-tn-0003"]')).toBeVisible();
-  // The disclosure sits with the miner: the author is involved in running it
-  await expect(direct).toContainText('involved in running');
+  await expect(direct).toContainText('Once connected, you choose which miner to start with.', { timeout: 15_000 });
+  await expect(direct.getByRole('radio')).toHaveCount(0);
   await expect(page.locator('[data-el="no-miner"]')).toHaveCount(0);
   expect(state.unexpected).toEqual([]);
 });
@@ -119,7 +116,7 @@ for (const width of [360, 1024, 1280]) {
 }
 
 for (const width of [360, 390]) {
-  test(`phone ${width} (ja): the start screen and the setup with the miner list fit the width`, async ({ page }) => {
+  test(`phone ${width} (ja): the start screen and the setup fit the width`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     const state = await mockTestnet(page);
     const fits = async () =>
@@ -129,9 +126,7 @@ for (const width of [360, 390]) {
     await fits();
     await loginWithKey(page, KEY, JA_LABELS);
     await page.locator('[data-step="funds"]').getByRole('button', { name: 'faucet から無料で受け取る' }).click();
-    await expect(page.locator('[data-step="direct"]').locator('[data-el="author-involved"]').first()).toBeVisible({
-      timeout: 15_000,
-    });
+    await expect(page.locator('[data-step="direct"]')).toBeVisible({ timeout: 15_000 });
     await page.locator('[data-step="direct"]').scrollIntoViewIfNeeded();
     await page.screenshot({ path: `test-results/testnet-phone-${width}-ja.png` });
     await fits();
