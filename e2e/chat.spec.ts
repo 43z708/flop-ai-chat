@@ -108,10 +108,8 @@ test('chat: faucet -> sign for credits -> miner answer. Chat history stays encry
   await expect(bar).not.toContainText('miners serving it');
   await expect(bar).toContainText('$FLOP in your account isn’t spent');
 
-  // Tools are on by default; switch them off so this message is one question, one answer (the switch has its own test)
+  // Tools are off by default, so this message is one question, one answer (the switch has its own test)
   const chip = page.locator('[data-el="tools-chip"]');
-  await expect(chip).toHaveAttribute('aria-pressed', 'true');
-  await chip.click();
   await expect(chip).toHaveAttribute('aria-pressed', 'false');
   const input = page.getByRole('textbox', { name: 'Ask anything' });
   await input.fill('What is FLOP?');
@@ -213,7 +211,6 @@ test('when credits run out, guide the user to create a new key. The account menu
   // Without cost_flop in the stream, show the credit difference prefixed with "about". With the tools switch off a
   // message is one request, so the difference is that request's cost (and one send of the 2 per minute is used)
   const chip = page.locator('[data-el="tools-chip"]');
-  await chip.click();
   await expect(chip).toHaveAttribute('aria-pressed', 'false');
   state.omitCost = true;
   await page.getByRole('textbox', { name: '何でも聞いてみてください' }).fill('first');
@@ -397,6 +394,7 @@ test('when the model of tools credits loses tool support after a reload, the too
   await expect(page.locator('.chat__status [data-el="budget-remaining"]')).toHaveText('20,000');
   await expect(page.locator('[data-el="tools-dropped"]')).toHaveCount(0);
   const chip = page.locator('[data-el="tools-chip"]');
+  await chip.click();
   await expect(chip).toHaveAttribute('aria-pressed', 'true');
   await expect(chip).toHaveAttribute('aria-disabled', 'false');
 
@@ -430,7 +428,7 @@ test('when the model of tools credits loses tool support after a reload, the too
   expect(state.unexpected).toEqual([]);
 });
 
-test('the tools switch is on by default; off sends the next message without tools and is remembered across a reload; on sends tools again', async ({
+test('the tools switch is off by default and sends no tools; switched off again it is remembered across a reload; on sends tools', async ({
   page,
 }) => {
   const state = await mockAll(page);
@@ -448,23 +446,23 @@ test('the tools switch is on by default; off sends the next message without tool
   // A gateway request that carried the tool definitions
   const withTools = (i: number) => Array.isArray((state.chats[i]!.body as { tools?: unknown }).tools);
 
-  // Default: on (nothing stored yet), labelled "Tools"
+  // Default: off (nothing stored yet), labelled "Tools"; the next message carries no tools (one request, one answer)
   await expect(chip).toHaveText(/Tools/);
-  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  await expect(chip).toHaveAttribute('aria-pressed', 'false');
   await expect(chip).toHaveAttribute('aria-disabled', 'false');
   expect(await page.evaluate(() => localStorage.getItem('flop-ai-chat:tools'))).toBeNull();
-
-  // Off: the next message carries no tools (one request, one answer)
-  await chip.click();
-  await expect(chip).toHaveAttribute('aria-pressed', 'false');
-  expect(await page.evaluate(() => localStorage.getItem('flop-ai-chat:tools'))).toBe('off');
   await input.fill('plain question');
   await ask.click();
   await expect(page.locator('.msg--assistant').last()).toContainText('Echo: plain question');
   expect(state.chats).toHaveLength(1);
   expect(withTools(0)).toBe(false);
 
-  // Remembered in this browser: still off after a reload
+  // On, then off again: remembered in this browser, still off after a reload
+  await chip.click();
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  await chip.click();
+  await expect(chip).toHaveAttribute('aria-pressed', 'false');
+  expect(await page.evaluate(() => localStorage.getItem('flop-ai-chat:tools'))).toBe('off');
   await page.reload();
   await expect(chip).toHaveAttribute('aria-pressed', 'false');
 
@@ -600,7 +598,6 @@ test('when chat history cannot be saved, say so only once. The chat can continue
   await expect(input).toBeEnabled({ timeout: 15_000 });
   // Tools off: one request per message, so the two messages stay within the limit of 2 per minute
   const chip = page.locator('[data-el="tools-chip"]');
-  await chip.click();
   await expect(chip).toHaveAttribute('aria-pressed', 'false');
 
   const notice = page.getByText('このチャットをブラウザに保存できませんでした');
@@ -669,6 +666,9 @@ test('when the model does not respond on the FLOP side (503 no admitted miner), 
   );
   await claim.getByRole('button', { name: 'クレジットを受け取る' }).click();
   await expect(page.locator('.chat__status [data-el="budget-remaining"]')).toHaveText('20,000');
+  // Tools are off by default: switch them on for this test
+  await page.locator('[data-el="tools-chip"]').click();
+  await expect(page.locator('[data-el="tools-chip"]')).toHaveAttribute('aria-pressed', 'true');
   expect(state.challengePurposes).toEqual(['hermes-tools-v1']);
 
   state.chatError = { status: 503, body: { error: "no admitted miner for model 'qwen/qwen3-8b' and budget" } };
@@ -918,6 +918,9 @@ test('with search: when a tool host returns a rate limit (429), show the reason 
   const claim = page.locator('[data-step="claim"]');
   await claim.getByRole('button', { name: 'Get credits' }).click();
   await expect(page.locator('.chat__status [data-el="budget-remaining"]')).toHaveText('20,000');
+  // Tools are off by default: switch them on for this test
+  await page.locator('[data-el="tools-chip"]').click();
+  await expect(page.locator('[data-el="tools-chip"]')).toHaveAttribute('aria-pressed', 'true');
 
   state.toolStatus = 429;
   // Hold the response to check the in-progress screen
@@ -982,7 +985,6 @@ test('when the input limit is exceeded, summarize older turns and send the summa
 
   // Tools off (remembered across the reloads below): each message is one request, so the request shapes below are exact
   const chip = page.locator('[data-el="tools-chip"]');
-  await chip.click();
   await expect(chip).toHaveAttribute('aria-pressed', 'false');
   const input = page.getByRole('textbox', { name: 'Ask anything' });
   const ask = async (q: string) => {
@@ -1034,6 +1036,9 @@ test('with search: calculation runs inside a Worker (under the CSP), and a heavy
   const claim = page.locator('[data-step="claim"]');
   await claim.getByRole('button', { name: 'Get credits' }).click();
   await expect(page.locator('.chat__status [data-el="budget-remaining"]')).toHaveText('20,000');
+  // Tools are off by default: switch them on for this test
+  await page.locator('[data-el="tools-chip"]').click();
+  await expect(page.locator('[data-el="tools-chip"]')).toHaveAttribute('aria-pressed', 'true');
 
   const input = page.getByRole('textbox', { name: 'Ask anything' });
   await input.fill('calc: 1.08^10 * 5000');

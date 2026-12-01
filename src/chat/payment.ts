@@ -6,7 +6,7 @@
 import type { ChatMessage } from './store';
 import type { ToolTrace } from './tools';
 import type { ChatTurn } from '../lib/flop/gateway';
-import type { Settlement } from './wallet';
+import type { DepositView, Settlement } from './wallet';
 import type { MinerChoice, MinerLoad } from '../lib/flop/direct/route';
 
 export type PaymentSource = 'allowance' | 'wallet';
@@ -155,6 +155,8 @@ export interface PaymentRail {
      */
     tools: { available: true } | { available: false; reason: 'model' | 'key' };
   };
+  /** wallet: the deposit with a miner while one is being made, open or settling (the floating button) */
+  deposit?: DepositView;
   /** wallet: which miner the next channel goes to ('auto' or a listed miner), and every listed miner's seats */
   route?: {
     choice: MinerChoice;

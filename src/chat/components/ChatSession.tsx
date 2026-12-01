@@ -1,5 +1,5 @@
 import { AssistantRuntimeProvider, AuiIf, ThreadPrimitive } from '@assistant-ui/react';
-import { useEffect, type ComponentProps } from 'react';
+import { useEffect, useState, type ComponentProps } from 'react';
 import type { Session } from '../../lib/flop/session';
 import { useT, UserTextsContext } from '../hooks/contexts';
 import { useChat } from '../hooks/useChat';
@@ -11,6 +11,8 @@ import { startSource } from '../rails';
 import { AssistantMessage, UserMessage } from './Messages';
 import { BudgetBar } from './BudgetBar';
 import { Composer } from './Composer';
+import { DepositFab } from './DepositFab';
+import { DepositOverlay } from './DepositOverlay';
 import { HistorySidebar } from './HistorySidebar';
 import { PaymentPicker } from './PaymentPicker';
 import { ResumeBar } from './ResumeBar';
@@ -38,6 +40,10 @@ export function ChatSession({ session, locale }: { session: Session; locale: str
   const rail = rails[source];
   const { state, budget } = rail;
   const chat = useChat(session, locale, rail);
+  const deposit = source === 'wallet' ? rail.deposit : undefined;
+  // The opening steps cover the chat until hidden; a new opening shows them again
+  const [overlayHiddenFor, setOverlayHiddenFor] = useState<number | undefined>(undefined);
+  const opening = deposit?.phase === 'opening' ? deposit.opening : undefined;
   const { ready, messages, running } = chat;
   // The setup steps open with the payment choice on every width (the bar also names the method and can change it)
   const setupPicker = (
@@ -110,6 +116,14 @@ export function ChatSession({ session, locale }: { session: Session; locale: str
             ) : null}
             <ThreadPrimitive.Root className="chat__thread-root">
               <Toaster closeLabel={t('chat.toast.close')} />
+              {opening && overlayHiddenFor !== opening.since ? (
+                <DepositOverlay
+                  opening={opening}
+                  planck={deposit?.planck ?? 0n}
+                  locale={locale}
+                  onHide={() => setOverlayHiddenFor(opening.since)}
+                />
+              ) : null}
               <ThreadPrimitive.Viewport className="chat__viewport" autoScroll={messages.length > 0}>
                 <AuiIf condition={isEmpty}>{welcome}</AuiIf>
                 <ThreadPrimitive.Messages>{renderMessage}</ThreadPrimitive.Messages>
@@ -130,6 +144,17 @@ export function ChatSession({ session, locale }: { session: Session; locale: str
                   state={state}
                   hasMessages={messages.length > 0}
                   notice={chat.notice}
+                  {...(deposit
+                    ? {
+                        fab: (
+                          <DepositFab
+                            deposit={deposit}
+                            locale={locale}
+                            onShowOpening={() => setOverlayHiddenFor(undefined)}
+                          />
+                        ),
+                      }
+                    : {})}
                   cooldownLeft={chat.cooldownLeft}
                   rateMax={budget?.rate?.max}
                   modelDownAt={chat.modelDownAt}

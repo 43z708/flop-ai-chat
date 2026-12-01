@@ -54,7 +54,7 @@ test('paying directly on a phone: the destination is a small button in the bar, 
   await readyDirect(page);
 
   const note = page.locator('[data-el="route-note"]');
-  await expect(note.locator('[data-el="route-caps"]')).toContainText('1 チャネル 1.2 $FLOP');
+  await expect(note.locator('[data-el="route-caps"]')).toContainText('1 回の預け入れ 1.2 $FLOP');
   await expect(note.locator('[data-el="author-involved"]')).toBeVisible();
   const btn = page.locator('.route-pick__btn');
   await expect(btn).toHaveText(/自動選択/);

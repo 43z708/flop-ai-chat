@@ -1,6 +1,6 @@
 // Display settings remembered in this browser (localStorage, like the theme). Each holds one word only, allowed by
 // AGENTS.md Critical rule 1 (4):
-// - flop-ai-chat:tools    the tools switch under the input: "on" (default) or "off"
+// - flop-ai-chat:tools    the tools switch under the input: "on" or "off" (default)
 // - flop-ai-chat:payment  the payment method picked last: "wallet" (pay a miner directly; default) or "allowance"
 // Storage that cannot be read or written (private mode, blocked) leaves each setting working for this page only.
 // The tools switch follows other tabs; the payment method is read once per page (usePaymentPref).
@@ -54,10 +54,11 @@ function pref<T>(key: string, fallback: T, parse: (raw: string | null) => T, sho
   return { read, write, subscribe, fallback };
 }
 
+// Off unless turned on: an answer with tools takes several round trips, each slow on testnet (2026-12-01)
 const tools = pref(
   TOOLS_PREF_KEY,
-  true,
-  (raw) => raw !== 'off',
+  false,
+  (raw) => raw === 'on',
   (on) => (on ? 'on' : 'off'),
 );
 

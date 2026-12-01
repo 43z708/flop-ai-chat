@@ -31,10 +31,9 @@ async function readyChat(page: Page, state: MockState) {
   await toolsOff(page);
 }
 
-/** Turn the tools switch under the input off (one message, one request) */
+/** The tools switch under the input is off by default (one message, one request) */
 async function toolsOff(page: Page) {
   const chip = page.locator('[data-el="tools-chip"]');
-  await chip.click();
   await expect(chip).toHaveAttribute('aria-pressed', 'false');
 }
 
