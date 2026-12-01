@@ -517,6 +517,9 @@ export function useWalletRail(session: Session, enabled: boolean, selected = fal
       choiceRef.current = c;
       setChoice(c);
       try {
+        // Let the browser draw the steps before the engine starts: its work can hold the page for a while
+        await new Promise<void>((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+        if (!live()) return;
         await turn(
           PROBE_MESSAGES,
           PROBE_MAX_TOKENS,

@@ -39,8 +39,12 @@ export class DirectPool {
   dispose() {}
   async turn(messages, t) {
     if (!this.active) {
-      // Finding the miner and reading the chain come before the first step, as in the engine
-      await wait(1500);
+      // Work that holds the page before the first step (the engine decodes and signs on the main thread), then the
+      // network reads that come before it
+      window.__blockAt = performance.now();
+      const until = Date.now() + 800;
+      while (Date.now() < until) {}
+      await wait(700);
       for (const s of ['verify', 'deposit', 'ack', 'connect']) { t.onStep?.(s); await wait(250); }
       this.active = true;
       this.o.onChange();
@@ -88,6 +92,14 @@ test('paying directly starts from the miner dialog: choosing deposits, the steps
   page,
 }) => {
   test.setTimeout(90_000);
+  // When the steps were first drawn (a frame after they are in the page)
+  await page.addInitScript(() => {
+    new MutationObserver((_, o) => {
+      if (!document.querySelector('[data-el="deposit-overlay"]')) return;
+      o.disconnect();
+      requestAnimationFrame(() => ((window as unknown as { __drawnAt: number }).__drawnAt = performance.now()));
+    }).observe(document, { childList: true, subtree: true });
+  });
   await readyDirect(page, true);
   const dialog = page.locator('[data-el="miner-dialog"]');
   await expect(dialog.getByRole('heading')).toHaveText('どのマイナーで始めますか');
@@ -105,6 +117,12 @@ test('paying directly starts from the miner dialog: choosing deposits, the steps
   const overlay = page.locator('[data-el="deposit-overlay"]');
   await expect(overlay).toBeVisible({ timeout: 500 });
   await expect(overlay.locator('li[data-state="now"]')).toContainText('マイナーの身元を確かめる');
+  // Drawn before the engine's work started, so the click is answered at once
+  const at = await page.evaluate(() => {
+    const w = window as unknown as { __drawnAt: number; __blockAt: number };
+    return { __drawnAt: w.__drawnAt, __blockAt: w.__blockAt };
+  });
+  expect(at.__drawnAt).toBeLessThan(at.__blockAt);
 
   // The steps of the deposit, then the test message, each with a turning ring while it runs
   await expect(overlay).toContainText('0.069 $FLOP を預けています');
