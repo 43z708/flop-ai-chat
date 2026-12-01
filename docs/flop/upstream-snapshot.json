@@ -1,22 +1,22 @@
 {
-  "checkedAt": "2026-11-24T12:12:54Z",
+  "checkedAt": "2026-12-01T10:00:14Z",
   "http": {
     "chain": "200",
     "limits": "200",
     "flop_llms": "200",
     "health": "200",
     "models": "200",
-    "offer": "200",
+    "offer": "404",
     "openapi": "200",
     "faq": "200"
   },
   "contract": {
     "chain": {
-      "network": "devnet",
+      "network": "testnet",
       "ss58Format": 42,
       "decimals": 18,
-      "genesisHash": "0x99c172c095340ace980631f9123544c6bebd4839f3437e463533422d8be2d631",
-      "rpc": "wss://rpc.devnet.flop.network"
+      "genesisHash": "0x918abd58fb16306b30ef3886514cfaebffecb4de43e82b6f8ec4795c43cfd800",
+      "rpc": "wss://testnet.flop.network"
     },
     "openapi": {
       "version": "2.0.0",
@@ -44,13 +44,13 @@
         "/responses"
       ]
     },
-    "flopLlmsSha": "2510b43f730488d8",
-    "faqUpdated": "Last updated 2026-11-14"
+    "flopLlmsSha": "6c34665135bc8bf7",
+    "faqUpdated": "Last updated 2026-12-01"
   },
   "state": {
     "health": {
       "status": "ok",
-      "image": "0.1.460",
+      "image": "0.1.526",
       "deps": {
         "backing_service": true,
         "catalog": true,
@@ -60,25 +60,49 @@
     },
     "models": [
       {
-        "id": "qwen/qwen2.5-0.5b-instruct",
+        "id": "qwen/qwen2.5-14b-instruct",
+        "tools": true,
+        "miners": 7
+      },
+      {
+        "id": "qwen/qwen2.5-7b-instruct",
+        "tools": true,
+        "miners": 76
+      },
+      {
+        "id": "qwen/qwen2.5-coder-7b-instruct",
         "tools": false,
-        "miners": 32
+        "miners": 4
+      },
+      {
+        "id": "qwen/qwen3-1.7b",
+        "tools": false,
+        "miners": 67
       },
       {
         "id": "qwen/qwen3-14b",
         "tools": true,
-        "miners": 8
+        "miners": 89
       },
       {
-        "id": "qwen/qwen3-coder-30b-a3b-instruct-fp8",
+        "id": "qwen/qwen3-30b-a3b-fp8",
         "tools": true,
         "miners": 1
+      },
+      {
+        "id": "qwen/qwen3-4b",
+        "tools": true,
+        "miners": 67
+      },
+      {
+        "id": "qwen/qwen3-8b",
+        "tools": true,
+        "miners": 337
       }
     ],
     "offer": {
-      "purpose": "hermes-tools-v1",
-      "model": "qwen/qwen3-14b",
-      "registry_model": "Qwen/Qwen3-14B"
+      "error": "not_found",
+      "message": "Endpoint not found. See /docs for API documentation."
     },
     "limits": {
       "faucet": {
@@ -94,95 +118,103 @@
           "identityCooldownSeconds": 86400
         },
         "agent": {
-          "grantFlop": 2,
+          "chatStarter": {
+            "sitekey": "0x4AAAAAAGa3ZHHfKvVDoq-H",
+            "available": true
+          },
+          "grantFlop": 1,
+          "claimPath": "/v1/testnet/agent-claims",
+          "refillFlop": 10,
+          "rolling24HourCapFlop": 10,
+          "rewardGuidance": "Spend Testnet FLOP on inference from an independent miner. During the voucher campaign, your account earns Agent vouchers when the payment settles. Holding Testnet FLOP earns no vouchers or Mainnet rewards. These vouchers record Testnet activity. Any future Mainnet rewards require separate terms. Block 448,897 was the first eligible block. Earlier payments earn no vouchers.",
           "cooldownSeconds": 86400,
           "rolloverRequiresSpend": true
         },
         "perClient": {
-          "ipGrantsPerDay": 300,
-          "ipRangeGrantsPerDay": 10000,
-          "ipCooldownSeconds": 10
+          "ipGrantsPerDay": 3,
+          "ipRangeGrantsPerDay": 20,
+          "ipCooldownSeconds": 86400
         }
       },
-      "sponsorMiner": "positions_full",
+      "sponsorMiner": "open",
       "stale": false
     }
   },
   "issues": [
     {
-      "number": 6,
+      "number": 2209,
       "state": "OPEN",
-      "updatedAt": "2026-11-24T11:56:13Z"
+      "updatedAt": "2026-12-01T09:59:00Z"
     },
     {
-      "number": 787,
+      "number": 2155,
       "state": "OPEN",
-      "updatedAt": "2026-11-24T11:47:41Z"
+      "updatedAt": "2026-12-01T09:50:19Z"
     },
     {
-      "number": 786,
+      "number": 1978,
       "state": "OPEN",
-      "updatedAt": "2026-11-24T11:47:20Z"
+      "updatedAt": "2026-12-01T09:48:32Z"
     },
     {
-      "number": 782,
+      "number": 1884,
       "state": "OPEN",
-      "updatedAt": "2026-11-24T11:42:16Z"
+      "updatedAt": "2026-12-01T09:47:29Z"
     },
     {
-      "number": 709,
+      "number": 2050,
       "state": "OPEN",
-      "updatedAt": "2026-11-24T11:18:27Z"
+      "updatedAt": "2026-12-01T09:46:13Z"
     },
     {
-      "number": 773,
+      "number": 763,
       "state": "OPEN",
-      "updatedAt": "2026-11-24T11:03:12Z"
+      "updatedAt": "2026-12-01T09:36:01Z"
     },
     {
-      "number": 771,
+      "number": 2361,
       "state": "OPEN",
-      "updatedAt": "2026-11-24T10:56:22Z"
+      "updatedAt": "2026-12-01T09:30:42Z"
     },
     {
-      "number": 692,
+      "number": 2360,
       "state": "OPEN",
-      "updatedAt": "2026-11-24T10:30:04Z"
+      "updatedAt": "2026-12-01T09:30:37Z"
     },
     {
-      "number": 752,
+      "number": 1526,
       "state": "OPEN",
-      "updatedAt": "2026-11-24T09:55:47Z"
+      "updatedAt": "2026-12-01T09:26:46Z"
     },
     {
-      "number": 746,
+      "number": 2307,
       "state": "OPEN",
-      "updatedAt": "2026-11-24T09:08:37Z"
+      "updatedAt": "2026-12-01T09:22:59Z"
     },
     {
-      "number": 734,
+      "number": 2324,
       "state": "OPEN",
-      "updatedAt": "2026-11-24T09:08:18Z"
+      "updatedAt": "2026-12-01T09:21:26Z"
     },
     {
-      "number": 359,
-      "state": "CLOSED",
-      "updatedAt": "2026-11-24T08:59:45Z"
+      "number": 2339,
+      "state": "OPEN",
+      "updatedAt": "2026-12-01T09:09:15Z"
     },
     {
-      "number": 702,
+      "number": 2356,
       "state": "OPEN",
-      "updatedAt": "2026-11-24T08:29:26Z"
+      "updatedAt": "2026-12-01T09:03:02Z"
     },
     {
-      "number": 737,
+      "number": 2213,
       "state": "OPEN",
-      "updatedAt": "2026-11-24T08:28:05Z"
+      "updatedAt": "2026-12-01T09:02:11Z"
     },
     {
-      "number": 229,
+      "number": 2162,
       "state": "OPEN",
-      "updatedAt": "2026-11-24T08:13:13Z"
+      "updatedAt": "2026-12-01T08:51:26Z"
     }
   ]
 }

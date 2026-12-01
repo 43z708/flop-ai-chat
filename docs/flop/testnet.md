@@ -1,4 +1,4 @@
-# FLOP testnet: what the site uses, and what it still lacks (checked 2026-11-26)
+# FLOP testnet: what the site uses, and what it still lacks (checked 2026-11-26; updated 2026-12-01)
 
 **The site runs on testnet since 2026-11-26**, at the maintainer's request: the site was public but not yet announced, and is to be shared once testnet is in use. Chat works by paying a miner directly; Omakase's miners are listed ("The listed miners" below). The gateway's credits are not open on testnet. All checks below were GET requests or read-only RPC calls, except CORS preflights (`OPTIONS`) and one `POST /session/info-proof` with a random challenge to Omakase's miner (the request the site itself sends first; no funds, no session, no inference).
 
@@ -19,6 +19,30 @@ What the site does on testnet:
 - The faucet button is disabled, with the reason, while `/limits` reports a status other than `open` (read on load, every minute while the tab is visible, and when the tab comes back; the setup step and the account menu).
 - The direct-payment step lists the miners below (with no miner listed, it would say so: `chat.direct.noMiner`); the credits path is shown as unavailable (`NETWORK.credits` is false). The gateway is off: nothing calls it.
 - `missingFor(NETWORKS.testnet)` is `['credits']` (`tests/network.test.ts`).
+
+## What changed on 2026-12-01 (GET only)
+
+| Item | Value | Source |
+|---|---|---|
+| Payment modes | FLOP now lists six modes; wallet enrollment (the free credits) is retired on Devnet and Testnet, and paying through a hosted gateway with your own wallet is proposed, not built (`payment-paths.md`, "Payment modes as FLOP lists them"). The credits rail stays disabled | docs.flop.network/docs/payment-modes (updated 2026-12-01) |
+| Faucet, agent lane | `agent.grantFlop` 1, `refillFlop` 10, `rolling24HourCapFlop` 10, `cooldownSeconds` 86400, `rolloverRequiresSpend: true` (on 11-26 the grant was 10). The site reads the amount from `/limits` at run time | `GET https://faucet.flop.network/limits` |
+| Faucet, per client | 3 grants per IP per day, 20 per IP range, 86400 s between grants (devnet had 300 per IP and 10 s) | the same |
+| Faucet, chat starter | New `agent.chatStarter: {available, sitekey}` (a Cloudflare Turnstile site key). Used only by the official chat (below); this site cannot use it | the same; chat.flop.network |
+| Claim answer | The official chat's SDK (`flop-sdk-ts/0.14.0`, bundled) reads two optional fields from a testnet claim answer: `rewardGuidance` (text) and `inferenceSpendUrl`. `chain.ts` ignores fields it does not know | the bundled code of chat.flop.network |
+| Rewards | "During the voucher campaign, your account earns Agent vouchers when the payment settles" for Testnet FLOP spent on inference from an independent miner. "Block 448,897 was the first eligible block. Earlier payments earn no vouchers." Holding Testnet FLOP earns nothing; any Mainnet rewards need separate terms | `agent.rewardGuidance` in `/limits` |
+| Gateway | `gateway.testnet.flop.network/health` `ok` (image 0.1.526); `/v1` names no `wallet_enrollment`; `/v1/enroll/wallet/offer` 404. OpenAPI unchanged (`check-upstream-api.mjs`) | GET |
+
+Not checked: whether a claim without `chatStarterToken` (what this site sends) gets the new 1 FLOP grant. Only a POST shows it; check it in the next live check.
+
+## The official chat (chat.flop.network, read 2026-12-01)
+
+FLOP's own chat, "FLOP Chat" (v0.1.0, build `5ec3c9e6`): `https://flop.network/llms.txt` lists it ("Chat (Testnet by default): https://chat.flop.network/ … Chat uses an operator-issued broker key", read 2026-12-01). Read with GET only (the page, its scripts and response headers); nothing was signed, claimed or sent.
+
+- **On testnet, chat needs a gateway key** the user pastes (`flop_…`; "Testnet requires an existing gateway key for chat", with the network name filled in at run time). That is mode 2 in `payment-paths.md`: an operator-issued key. The wallet in the official chat only claims from the faucet; it does not pay for chat. So no public path other than a direct session lets a wallet pay for inference.
+- Chat goes to `https://broker.testnet.flop.network` with the key as bearer (the OpenAI-compatible `/v1/chat/completions`, streamed), and the model list comes from `gateway.testnet.flop.network` `/v1/models` (`availability: ready`, text output). Each message sends `max_cost_flop: 0.001` and `max_wait_ms: 75000`; a 402 is shown as "The turn exceeds the available allowance or the 0.001 FLOP per-message limit." `/v1/keys/me` gives the allowance and model scope (`model_allowlist`, or `scope.model_allowlist` for an `ephemeral` credential); `/v1/keys/me/receipts` the settled spend. The key stays in the tab.
+- Wallet: create one with a passkey, or connect a browser-extension wallet. History is kept on the device, optionally encrypted with the passkey. A "FLOP Analyst" panel compares the ready models and runs a paid question after the user approves a plan that shows the FLOP maximum.
+- First faucet claim: the page frames `https://starter-check.flop.network` (Turnstile), binds the token to SHA-256 of `flop-chat-starter/v1|<genesis>|<address>|<nonce>`, and adds `chatStarterToken` to `POST /v1/testnet/agent-claims`. Later claims go without it. `starter-check.flop.network` sends `frame-ancestors https://chat.flop.network`, so another site cannot frame it: **this site cannot use the chat-starter lane** and keeps its claim without a token.
+- CSP `connect-src` names `gateway.{devnet,testnet}`, `broker.{devnet,testnet}`, `faucet.devnet`, `faucet`, `explorer.devnet`, `testnet-reader.flop.network` and `testnet.flopscan.io`. Its network table also has `mainnet` (`status: planned`, `gateway.mainnet.flop.network`, no faucet).
 
 ## The listed miners (checked 2026-11-30)
 
