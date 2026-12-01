@@ -23,6 +23,7 @@ import {
   type DirectChat,
   type DirectCloseReport,
   type DirectMessage,
+  type DirectStep,
   type DirectTurnResult,
 } from './engine';
 import { CHANNEL_TURNS, type DirectCaps } from './cost';
@@ -113,8 +114,8 @@ export interface PoolTurn {
   choice: MinerChoice;
   maxTokens: number;
   onText?: (delta: string) => void;
-  /** An i18n key while something other than the answer is awaited ('' clears it). */
-  onNote?: (key: string) => void;
+  /** Where the turn is: the open of a new channel first, then the answer (force.ts DirectStep). */
+  onStep?: (step: DirectStep) => void;
   /** Tool definitions for this turn (the model decides whether to call one) */
   tools?: readonly unknown[];
 }
@@ -311,8 +312,6 @@ export class DirectPool {
       const pick = chooseMiner(t.choice, LISTED_MINERS, reachable, this.avoided(), sizes);
       if (!('miner' in pick) || !pick.miner || 'busy' in pick)
         throw new MinersBusyError('busy' in pick ? pick.busy : 'all');
-      // A wallet asks the user to sign the open in its own window: say so, since nothing moves until they do
-      t.onNote?.(this.session.tx.mode === 'wallet' ? 'chat.direct.openingWallet' : 'chat.direct.opening');
       const model = models.get(pick.miner.id);
       if (!model) throw new MinersBusyError(t.choice === 'auto' ? 'all' : 'picked');
       // The user sent under the caps on screen: a model or chain floor that needs more is not opened until the new
@@ -349,6 +348,7 @@ export class DirectPool {
       const r = await chat.turn(messages, {
         maxTokens: t.maxTokens,
         ...(t.onText ? { onText: t.onText } : {}),
+        ...(t.onStep ? { onStep: t.onStep } : {}),
         ...(t.tools?.length ? { tools: t.tools } : {}),
       });
       if (chat.turns() >= TURNS_PER_CHANNEL) this.closeActive();

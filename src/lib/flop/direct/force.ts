@@ -64,6 +64,14 @@ export class ChannelSpentError extends Error {
   }
 }
 
+/**
+ * Where a turn is, for the screen. The first turn of a channel opens it first: 'verify' (the miner proves itself),
+ * 'deposit' (the open is signed and waits for finality), 'ack' (the miner takes the channel), 'connect' (the miner gets
+ * the session ready). Then every turn: 'answer' (the miner generates), 'check' (the receipt is checked against the
+ * chain), 'record' (the receipt is verified and kept; the SDK then acks it to the miner).
+ */
+export type DirectStep = 'verify' | 'deposit' | 'ack' | 'connect' | 'answer' | 'check' | 'record';
+
 export interface ForceChannelConfig {
   sdk: Sdk;
   api: Api;
@@ -130,6 +138,7 @@ export class ForceChannel {
   private queue: Promise<unknown> = Promise.resolve();
   private closed = false;
   private onText: ((delta: string) => void) | undefined;
+  private onStep: ((step: DirectStep) => void) | undefined;
   private decoder = new TextDecoder();
   private frames = 0;
 
@@ -184,7 +193,10 @@ export class ForceChannel {
   }
 
   /** Serve one turn, opening the channel first if this is the first. Turns run one after another. */
-  turn(envelope: Envelope, o: { requestId: string; onText?: (delta: string) => void }) {
+  turn(
+    envelope: Envelope,
+    o: { requestId: string; onText?: (delta: string) => void; onStep?: (step: DirectStep) => void },
+  ) {
     const run = this.queue.then(() => this.runTurn(envelope, o));
     this.queue = run.catch(() => undefined);
     return run;
@@ -192,7 +204,7 @@ export class ForceChannel {
 
   private async runTurn(
     envelope: Envelope,
-    o: { requestId: string; onText?: (delta: string) => void },
+    o: { requestId: string; onText?: (delta: string) => void; onStep?: (step: DirectStep) => void },
   ): Promise<{ channelId: string; receipt: Receipt }> {
     const { cc, cfg, rt } = this;
     if (this.closed) throw new Error('the channel is closed');
@@ -201,7 +213,9 @@ export class ForceChannel {
     if (bodyBytes > cc.MAX_SESSION_TURN_BODY_BYTES) throw new cc.TurnTooLargeError(bodyBytes);
     const worstGn = cfg.worstCaseTurnGn(envelope);
     if (worstGn <= 0n) throw new Error('a turn must meter some G_n');
+    this.onStep = o.onStep;
     const live = await this.servable(worstGn);
+    this.onStep?.('answer');
     await cfg.journal.beginRequest(o.requestId, live.record.channel);
     // Set inside the SDK's callbacks
     const seen = { persisted: false, receipt: false };
@@ -213,6 +227,7 @@ export class ForceChannel {
         envelope,
         async (candidate: Receipt) => {
           seen.receipt = true;
+          this.onStep?.('check');
           const { channel } = await rt.channel(live.id);
           if (channel?.state !== 'Open') throw new Error('channel is not Open at finality');
           const payable = cc.forceSettlePayable(
@@ -236,6 +251,7 @@ export class ForceChannel {
             cc.encodeJournalValue({ channelId: live.record.channel, receipt: verified }),
           );
           seen.persisted = true;
+          this.onStep?.('record');
         },
       );
       return { channelId: live.record.channel, receipt };
@@ -247,6 +263,7 @@ export class ForceChannel {
       throw e;
     } finally {
       this.onText = undefined;
+      this.onStep = undefined;
     }
   }
 
@@ -294,6 +311,7 @@ export class ForceChannel {
     const open = cc.unresolvedSpends(cfg.journal.state());
     if (open.length > 0) throw new cc.SpendingFrozenError(open.map((e) => e.txHash));
     const identity = cfg.modelIdentity;
+    this.onStep?.('verify');
     await rt.assertModelIdentity(identity);
     const admitted = await rt.assertMinerAdmitted(cfg.miner);
     let capacity = await rt.capacity(cfg.miner);
@@ -375,6 +393,7 @@ export class ForceChannel {
         return result;
       },
     });
+    this.onStep?.('deposit');
     const requested = await chain.forceOpen({
       miner: cfg.miner,
       modelHash: identity.modelHash,
@@ -393,6 +412,7 @@ export class ForceChannel {
     await cfg.journal.putChannel(record);
 
     // The miner's worker acks finalized ForceOpenRequested events; a request it does not take stays PendingAck
+    this.onStep?.('ack');
     const until = Date.now() + ACK_WAIT_MS;
     let opened;
     for (;;) {
@@ -428,6 +448,7 @@ export class ForceChannel {
       // The market price may have moved before the open: the price the chain pinned decides what a turn costs
       if (cc.forceSettlePayable(rt.basePerTurn, 1, worstGn, opened.pricePerGn) > cfg.escrow)
         throw new Error('at the pinned price one worst-case turn exceeds the channel escrow');
+      this.onStep?.('connect');
       // The key the miner bound: its enclave must prove it for this identity before the first turn
       const info: Info = await rt.infoProof(opened.enclaveKey, identity);
       if (!cc.sameSessionAccount(info.minerAddress, cfg.miner)) throw new Error('info proof is for another miner');

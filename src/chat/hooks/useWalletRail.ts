@@ -31,8 +31,12 @@ import {
   DIRECT_MAX_TOKENS,
   directFailureOf,
   formatPlanck,
+  IDLE_ASK_MS,
   IDLE_CLOSE_MS,
+  isOpenStep,
+  TURN_STEP_NOTE,
   WALLET_MIN_BALANCE,
+  type DepositView,
   type Settlement,
 } from '../wallet';
 import { useT } from './contexts';
@@ -95,6 +99,13 @@ export function useWalletRail(session: Session, enabled: boolean, selected = fal
   /** The turn still running (the SDK serves one at a time) */
   const inflight = useRef<Promise<unknown>>(Promise.resolve());
   const idle = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const idleAsk = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** While idle and visible: when the settlement starts by itself (the page asks first) */
+  const [idleUntil, setIdleUntil] = useState<number | undefined>(undefined);
+  /** While a channel opens: the step, when it began, and when the open began */
+  const [opening, setOpening] = useState<DepositView['opening']>(undefined);
+  /** The miner of the open channel, read by the idle timer */
+  const openMiner = useRef<string | undefined>(undefined);
   const live = useCallback(() => mounted.current && isLive(session), [session]);
   /** Whether direct payment is the selected method now (a queued message must not pay after the user left it) */
   const activeRef = useRef(active);
@@ -136,6 +147,7 @@ export function useWalletRail(session: Session, enabled: boolean, selected = fal
             pageSpent.current = p.spent();
             if (!mounted.current) return;
             const st = p.status();
+            openMiner.current = st.activeMinerId;
             setPool(st);
             // A finished settlement is told once, as a toast (the bar keeps the running one)
             if (st.last && st.last.at > announced.current) {
@@ -170,12 +182,17 @@ export function useWalletRail(session: Session, enabled: boolean, selected = fal
   /** Close the open channel in the background (its settlement shows in the bar). The next message opens a new one. */
   const closeChat = useCallback(() => {
     clearTimeout(idle.current);
+    clearTimeout(idleAsk.current);
+    setIdleUntil(undefined);
     void engine.current?.then((e) => e.closeActive()).catch(() => undefined);
   }, []);
 
   /** Leave the method: close every channel and disconnect once they have settled. */
   const dispose = useCallback(() => {
     clearTimeout(idle.current);
+    clearTimeout(idleAsk.current);
+    setIdleUntil(undefined);
+    setOpening(undefined);
     generation.current += 1;
     // The confirmed limits stay for the page: coming back needs no new confirmation, and the page total so far
     // (pageSpent) still counts against them
@@ -378,8 +395,15 @@ export function useWalletRail(session: Session, enabled: boolean, selected = fal
     return prepare();
   }, [live, state, prepare]);
 
+  /** After the last answer: ask at IDLE_ASK_MS (when the tab is visible), settle at IDLE_CLOSE_MS either way. */
   const armIdle = useCallback(() => {
     clearTimeout(idle.current);
+    clearTimeout(idleAsk.current);
+    setIdleUntil(undefined);
+    idleAsk.current = setTimeout(() => {
+      if (openMiner.current && document.visibilityState === 'visible' && mounted.current)
+        setIdleUntil(Date.now() + IDLE_CLOSE_MS - IDLE_ASK_MS);
+    }, IDLE_ASK_MS);
     idle.current = setTimeout(closeChat, IDLE_CLOSE_MS);
   }, [closeChat]);
 
@@ -403,6 +427,8 @@ export function useWalletRail(session: Session, enabled: boolean, selected = fal
       // Nothing is signed before the caps are known (they show under the input; sending is the go-ahead)
       if (!connected.current) throw new Error('not connected');
       clearTimeout(idle.current);
+      clearTimeout(idleAsk.current);
+      setIdleUntil(undefined);
       const gen = generation.current;
       const engineNow = connect();
       const before = inflight.current.catch(() => undefined);
@@ -416,7 +442,22 @@ export function useWalletRail(session: Session, enabled: boolean, selected = fal
           return await e.turn(messages, {
             choice: choiceRef.current,
             maxTokens,
-            onNote,
+            // Opening a channel shows in the overlay (DepositOverlay); the steps of an answer show above the input
+            onStep: (step) => {
+              if (!mounted.current) return;
+              if (isOpenStep(step)) {
+                const at = Date.now();
+                setOpening((o) => ({
+                  step,
+                  stepAt: at,
+                  since: o?.since ?? at,
+                  walletSigns: session.tx.mode === 'wallet',
+                }));
+                return;
+              }
+              setOpening(undefined);
+              onNote?.(TURN_STEP_NOTE[step] ?? '');
+            },
             ...(tools?.length ? { tools } : {}),
             onText: (d) => {
               onNote?.('');
@@ -425,6 +466,7 @@ export function useWalletRail(session: Session, enabled: boolean, selected = fal
             },
           });
         } finally {
+          if (mounted.current) setOpening(undefined);
           onNote?.('');
           void readLoads();
         }
@@ -444,8 +486,39 @@ export function useWalletRail(session: Session, enabled: boolean, selected = fal
         run.then(resolve, reject).finally(() => signal.removeEventListener('abort', onAbort));
       });
     },
-    [live, connect, armIdle, readLoads],
+    [live, connect, armIdle, readLoads, session],
   );
+
+  const settleNow = useCallback(() => closeChat(), [closeChat]);
+  const keep = useCallback(() => armIdle(), [armIdle]);
+  const deposit: DepositView | undefined = !active
+    ? undefined
+    : opening
+      ? { phase: 'opening', planck: caps?.channelPlanck ?? 0n, opening, settle: settleNow, keep }
+      : pool.activeMinerId
+        ? {
+            phase: idleUntil ? 'idle' : 'open',
+            minerId: pool.activeMinerId,
+            planck: pool.openPlanck,
+            ...(idleUntil ? { idleUntil } : {}),
+            settle: settleNow,
+            keep,
+          }
+        : pool.settling > 0
+          ? { phase: 'settling', planck: pool.settlingPlanck, settle: settleNow, keep }
+          : undefined;
+
+  // Closing the tab before the settlement leaves the miner unpaid: the browser asks first (its own words)
+  const holding = deposit !== undefined;
+  useEffect(() => {
+    if (!holding) return;
+    const onLeave = (e: BeforeUnloadEvent) => {
+      // preventDefault alone asks in every current browser (returnValue is the deprecated way)
+      e.preventDefault();
+    };
+    window.addEventListener('beforeunload', onLeave);
+    return () => window.removeEventListener('beforeunload', onLeave);
+  }, [holding]);
 
   const send: PaymentRail['send'] = useCallback(
     async ({ messages, mode, signal, onText, onNote, locale: lang, onTools, onStep }) => {
@@ -577,6 +650,7 @@ export function useWalletRail(session: Session, enabled: boolean, selected = fal
             tools: { available: true as const },
           }
         : undefined,
+    ...(deposit ? { deposit } : {}),
     route: {
       choice,
       choose,
