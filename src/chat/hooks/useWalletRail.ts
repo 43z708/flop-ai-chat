@@ -511,6 +511,9 @@ export function useWalletRail(session: Session, enabled: boolean, selected = fal
   const begin = useCallback(
     async (c: MinerChoice) => {
       setStarting(true);
+      // The steps show at once: finding the miner and reading the chain come before the engine's first step
+      const at = Date.now();
+      setOpening({ step: 'verify', stepAt: at, since: at, walletSigns: session.tx.mode === 'wallet' });
       choiceRef.current = c;
       setChoice(c);
       try {
@@ -534,7 +537,7 @@ export function useWalletRail(session: Session, enabled: boolean, selected = fal
         if (mounted.current) setStarting(false);
       }
     },
-    [turn, live, closeChat, readBalance],
+    [turn, live, closeChat, readBalance, session.tx.mode],
   );
   const settleNow = useCallback(() => closeChat(), [closeChat]);
   const keep = useCallback(() => armIdle(), [armIdle]);

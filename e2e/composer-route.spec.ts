@@ -39,6 +39,8 @@ export class DirectPool {
   dispose() {}
   async turn(messages, t) {
     if (!this.active) {
+      // Finding the miner and reading the chain come before the first step, as in the engine
+      await wait(1500);
       for (const s of ['verify', 'deposit', 'ack', 'connect']) { t.onStep?.(s); await wait(250); }
       this.active = true;
       this.o.onChange();
@@ -99,9 +101,12 @@ test('paying directly starts from the miner dialog: choosing deposits, the steps
   await expect(dialog).toBeVisible();
   await dialog.locator('[data-miner="auto"]').click();
   await expect(dialog).toHaveCount(0);
+  // The steps show at once, before the engine reports its first one
+  const overlay = page.locator('[data-el="deposit-overlay"]');
+  await expect(overlay).toBeVisible({ timeout: 500 });
+  await expect(overlay.locator('li[data-state="now"]')).toContainText('マイナーの身元を確かめる');
 
   // The steps of the deposit, then the test message, each with a turning ring while it runs
-  const overlay = page.locator('[data-el="deposit-overlay"]');
   await expect(overlay).toContainText('0.069 $FLOP を預けています');
   await expect(overlay.locator('li[data-state="now"]')).toHaveCount(1);
   await expect(overlay.locator('li[data-state="now"]')).toContainText('動作確認のメッセージを送る', {
