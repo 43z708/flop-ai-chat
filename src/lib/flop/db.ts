@@ -45,6 +45,8 @@ export interface VaultRecord {
   address: string;
   sealedSeed: Sealed;
   createdAt: number;
+  /** How the seed becomes the key. Absent: Ed25519 (records made before sr25519 keys could log in) */
+  scheme?: 'sr25519';
 }
 
 export interface ThreadRecord {

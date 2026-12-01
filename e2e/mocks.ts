@@ -465,6 +465,7 @@ export const JA_LABELS = {
   submit: 'ログイン',
   skip: '今は設定しない',
   done: '完了',
+  siteKey: 'このサイトで作った鍵',
 };
 const EN_LABELS = {
   existing: 'Use a wallet or key you have',
@@ -473,6 +474,7 @@ const EN_LABELS = {
   submit: 'Log in',
   skip: 'Not now',
   done: 'Done',
+  siteKey: 'Key made on this site',
 };
 
 /** On the chat page's phone layout the account sits in the drawer: open it first (no-op where it is on screen) */
@@ -507,7 +509,13 @@ export async function loginWithKey(page: Page, key: string, labels = EN_LABELS):
   await dialog.locator('[data-step="paste"]').getByRole('button', { name: labels.submit, exact: true }).click();
   const skip = dialog.getByRole('button', { name: labels.skip });
   const done = dialog.getByRole('button', { name: labels.done });
-  await skip.or(done).first().waitFor();
+  // When the chain cannot be read, the dialog asks which of the key's two accounts is meant: the key made here
+  const siteKey = dialog.locator('[data-step="key-kind"]').getByRole('button', { name: labels.siteKey });
+  await skip.or(done).or(siteKey).first().waitFor();
+  if (await siteKey.isVisible()) {
+    await siteKey.click();
+    await skip.or(done).first().waitFor();
+  }
   if (await skip.isVisible()) await skip.click();
   await done.click();
   // Back to the conversation (the drawer closes on phones)

@@ -3,7 +3,6 @@ import { Loading } from './Loading';
 import type { UiKey } from '../../i18n/ui';
 import { useLocale, useT } from '../hooks/contexts';
 import { formatFlopNumber, type PaymentRail } from '../payment';
-import { MinerChoices } from './MinerRoute';
 import { SetupStep } from './SetupStep';
 import { keyStepTitleKey } from '../allowance';
 import { useFaucetLimits } from '../hooks/useFaucetLimits';
@@ -118,7 +117,6 @@ export function WalletWelcome({
             step={direct}
             title={t('chat.direct.minerTitle')}
             body={t('chat.direct.minerBody')}
-            choice={rail.route ? <MinerChoices route={rail.route} disabled={!fundsOk} /> : null}
             // Connecting runs by itself (a toast says so) and the input opens when it is done: no button but "Try again"
             summary={direct.status === 'busy' ? t(direct.busyKey ?? 'chat.direct.connecting') : undefined}
             action={

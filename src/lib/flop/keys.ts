@@ -2,7 +2,7 @@
 // - The signing key and the history key are created with extractable: false. Scripts cannot read their contents.
 // - The caller wipes the seed (secret key) with fill(0) once done with it. This module does not retain the seed.
 import { ed25519 } from '@noble/curves/ed25519.js';
-import { publicIdentity, type Signer } from './identity';
+import { didKey, publicIdentity, sr25519Sign, type KeyScheme, type Signer } from './identity';
 
 const enc = new TextEncoder();
 // Ed25519 PrivateKeyInfo (pkcs8) per RFC 8410. The 32-byte seed follows at the end
@@ -97,7 +97,8 @@ export interface SessionKeys {
 }
 
 export async function sessionKeysFromSeed(seed: Uint8Array): Promise<SessionKeys> {
-  const pub = publicIdentity(seed);
+  const { publicKey, address } = publicIdentity(seed);
+  const pub = { publicKey, address, did: didKey(publicKey) };
   const [signKey, historyKey] = await Promise.all([importSigningKey(seed), deriveAesKey(seed, HISTORY_INFO)]);
   return { ...pub, signKey, historyKey };
 }
@@ -113,19 +114,19 @@ export function webCryptoSigner(keys: SessionKeys & { signKey: CryptoKey }): Sig
 }
 
 /**
- * For browsers without Ed25519 support. The seed copy stays only in this closure (tab memory)
- * and is wiped by dispose() (called by session.ts on logout).
+ * For sr25519 keys (WebCrypto has no sr25519) and browsers without Ed25519 support. The seed copy stays only in this
+ * closure (tab memory) and is wiped by dispose() (called by session.ts on logout).
  */
-export function memorySigner(seed: Uint8Array): Signer & { dispose: () => void } {
+export function memorySigner(seed: Uint8Array, scheme: KeyScheme = 'ed25519'): Signer & { dispose: () => void } {
   const s = seed.slice();
-  const pub = publicIdentity(s);
+  const pub = publicIdentity(s, scheme);
   let disposed = false;
   return {
     ...pub,
     // eslint-disable-next-line @typescript-eslint/require-await -- Signer.sign is Promise-returning by contract; the in-memory signer is synchronous
     sign: async (message) => {
       if (disposed) throw new Error('signer disposed');
-      return ed25519.sign(message, s);
+      return scheme === 'sr25519' ? sr25519Sign(s, message) : ed25519.sign(message, s);
     },
     dispose: () => {
       disposed = true;

@@ -6,7 +6,7 @@
 import type { ChatMessage } from './store';
 import type { ToolTrace } from './tools';
 import type { ChatTurn } from '../lib/flop/gateway';
-import type { Settlement } from './wallet';
+import type { DepositView, Settlement } from './wallet';
 import type { MinerChoice, MinerLoad } from '../lib/flop/direct/route';
 
 export type PaymentSource = 'allowance' | 'wallet';
@@ -155,6 +155,10 @@ export interface PaymentRail {
      */
     tools: { available: true } | { available: false; reason: 'model' | 'key' };
   };
+  /** wallet: nothing can be sent now although the method is ready (no deposit is held: the miner dialog first) */
+  locked?: boolean;
+  /** wallet: the deposit with a miner while one is being made, open or settling (the floating button) */
+  deposit?: DepositView;
   /** wallet: which miner the next channel goes to ('auto' or a listed miner), and every listed miner's seats */
   route?: {
     choice: MinerChoice;
@@ -166,6 +170,10 @@ export interface PaymentRail {
     models: Readonly<Record<string, string>>;
     /** Once connected: the most one channel and this page may lock (planck), shown above the input */
     caps?: { channelPlanck: bigint; budgetPlanck: bigint };
+    /** Deposit with this miner and send the test message (the miner dialog) */
+    begin(c: MinerChoice): void;
+    /** Whether the miner dialog is on screen: ready, and nothing deposited or being deposited */
+    asking: boolean;
   };
   /** Step funds: receive from the faucet. Call only when the user presses the button */
   fund(): Promise<void>;

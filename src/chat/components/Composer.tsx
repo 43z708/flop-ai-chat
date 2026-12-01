@@ -1,4 +1,5 @@
 import { AuiIf, ComposerPrimitive } from '@assistant-ui/react';
+import type { ReactNode } from 'react';
 import { useT } from '../hooks/contexts';
 import type { PaymentRail, RailState } from '../payment';
 import { toast } from '../toast';
@@ -7,7 +8,7 @@ import type { FailureView, RecentResult as Recent } from '../failure';
 import { EndedNotice } from './EndedNotice';
 import { FailureNotice } from './FailureNotice';
 import { RecentResult } from './RecentResult';
-import { RoutePicker, RouteNote } from './MinerRoute';
+import { RouteNote } from './MinerRoute';
 
 // Stable references (AuiIf re-selects when `condition` changes identity)
 const isIdle: AuiIf.Condition = (s) => !s.thread.isRunning;
@@ -57,6 +58,7 @@ export function Composer({
   state,
   hasMessages,
   notice,
+  fab,
   cooldownLeft,
   rateMax,
   modelDownAt,
@@ -76,6 +78,8 @@ export function Composer({
   state: RailState;
   hasMessages: boolean;
   notice: string;
+  /** Floats above the input (the deposit button, DepositFab) */
+  fab?: ReactNode;
   cooldownLeft: number;
   /** Sends allowed per minute (the gateway's limit, from the budget), shown with the wait */
   rateMax: number | undefined;
@@ -91,7 +95,12 @@ export function Composer({
   const t = useT();
   return (
     <div className="chat__composer-wrap">
-      {notice ? <p className="status">{notice}</p> : null}
+      {fab}
+      {notice ? (
+        <p className="status" data-busy="" aria-live="polite">
+          {notice}
+        </p>
+      ) : null}
       {state.status === 'ended' && hasMessages ? <EndedNotice reason={state.reason} /> : null}
       {cooldownLeft > 0 && rateMax !== undefined ? (
         <p className="status" aria-live="polite">
@@ -144,7 +153,6 @@ export function Composer({
         <div className="chat__composer-bar">
           <div className="chat__composer-tools">
             <ToolsChip tools={tools} />
-            {route ? <RoutePicker route={route} disabled={running} /> : null}
           </div>
           <AuiIf condition={isIdle}>
             <ComposerPrimitive.Send className="btn chat__send">{t('chat.send')}</ComposerPrimitive.Send>

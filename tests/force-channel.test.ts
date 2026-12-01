@@ -199,6 +199,18 @@ describe('ForceChannel', () => {
     expect(report.channels.map((c) => [c.state, c.turns])).toEqual([['closed', 2]]);
   });
 
+  it('reports where the turn is: the four steps of the open on the first turn, then the answer steps on every turn', async () => {
+    const f = fixture({ ackAfter: 1 });
+    const ch = await f.open();
+    const steps: string[] = [];
+    await ch.turn(f.envelope, { requestId: 'a', onStep: (s) => steps.push(s) });
+    expect(steps).toEqual(['verify', 'deposit', 'ack', 'connect', 'answer', 'check', 'record']);
+    steps.length = 0;
+    await ch.turn(f.envelope, { requestId: 'b', onStep: (s) => steps.push(s) });
+    expect(steps).toEqual(['answer', 'check', 'record']);
+    await ch.close();
+  });
+
   it("gives the miner's /session/open more than the SDK's 60 s (its calibration check reads a network-wide map)", async () => {
     const f = fixture({ ackAfter: 0 });
     const ch = await f.open();

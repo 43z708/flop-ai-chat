@@ -26,7 +26,7 @@ const isCurrent = (readAt: number | undefined) => readAt !== undefined && Date.n
 export function useChat(session: Session, locale: string, rail: PaymentRail) {
   const t = useT();
   const { state, budget } = rail;
-  const ready = state.status === 'ready' && budget !== undefined && rail.limits !== undefined;
+  const ready = state.status === 'ready' && budget !== undefined && rail.limits !== undefined && !rail.locked;
   const [threads, setThreads] = useState<ThreadData[]>([]);
   const [current, setCurrent] = useState<ThreadData | null>(null);
   const [running, setRunning] = useState(false);
@@ -219,11 +219,8 @@ export function useChat(session: Session, locale: string, rail: PaymentRail) {
             sentAtMs = Date.now();
           },
           onWait: (s) => setNotice(s > 0 && rate ? t('chat.waitRate', { s: String(s), max: String(rate.max) }) : ''),
-          // A step the send waits on (opening a payment channel): a toast while it runs
-          onNote: (key) => {
-            if (key) toast({ id: 'note', kind: 'busy', text: t(key) });
-            else dismissToast('note');
-          },
+          // Where a direct answer is (checking the receipt, ...): one line above the input while it runs
+          onNote: (key) => setNotice(key ? t(key) : ''),
         });
         cancelAnimationFrame(frame);
         setNotice('');

@@ -18,7 +18,7 @@ Made by kiyocrypt (X: [@kiyocrypt](https://x.com/kiyocrypt), GitHub: [@43z708](h
 - Creates a secret key in your browser (or lets you log in with an existing one, or with a browser-extension wallet: Talisman, SubWallet or polkadot{.js}) and requests testnet $FLOP from FLOP's faucet with a claim your account signs.
 - Pays a miner directly (“Pay a miner directly”, the default): you choose a miner from a short list, see the payment limits, and your browser opens a payment channel to that miner with your testnet $FLOP. Your messages then go only to that miner, without FLOP's gateway. The only listed miners are Omakase's (see the disclosure below). The method you pick last is remembered in this browser.
 - Or chats through FLOP's gateway with the free credits it gives to your address (on devnet; not open on testnet: FLOP's gateway marks wallet enrollment devnet-only). The gateway picks the miner, and each reply shows which miner answered. Before getting credits you see every model miners are running now.
-- On either path, a “Tools” switch under the input (on by default) lets the model use read-only tools when it needs them: web search, Wikipedia, a calculator, currency rates, weather, crypto prices, GitHub search, and reading a URL you pasted.
+- On either path, a “Tools” switch under the input (off by default) lets the model use read-only tools when it needs them: web search, Wikipedia, a calculator, currency rates, weather, crypto prices, GitHub search, and reading a URL you pasted.
 - A short guide to FLOP and this site (`/guide`).
 
 ## What it does not do

@@ -12,7 +12,8 @@ import { NETWORK } from '../network';
 import type { Session } from '../session';
 import { isLive } from '../session';
 import { directCaps, worstCaseTurnGn, type DirectCaps } from './cost';
-import { ForceChannel } from './force';
+import { ForceChannel, type DirectStep } from './force';
+export type { DirectStep } from './force';
 
 export type { DirectCaps } from './cost';
 import { JournalError, MemorySpendJournal, type AccountLock } from './journal';
@@ -90,6 +91,8 @@ export interface DirectChat {
     o: {
       maxTokens: number;
       onText?: (delta: string) => void;
+      /** Where the turn is (force.ts DirectStep), for the screen */
+      onStep?: (step: DirectStep) => void;
       /** Tool definitions (OpenAI function tools); the model decides whether to call one (tool_choice auto) */
       tools?: readonly unknown[];
     },
@@ -628,6 +631,7 @@ export async function openDirectChat(o: {
         const r = await long.turn(envelope, {
           requestId: crypto.randomUUID(),
           ...(t.onText ? { onText: t.onText } : {}),
+          ...(t.onStep ? { onStep: t.onStep } : {}),
         });
         answered += 1;
         const receipt = r.receipt;

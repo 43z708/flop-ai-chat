@@ -78,12 +78,18 @@ export function setupErrorOf(e: unknown): { key: UiKey; retryable: boolean } {
 export const chosenModeOf = (bearer: { mode?: ChatMode }): ChatMode => bearer.mode ?? 'tools';
 
 /** The text key of the login step's summary: the memory-only login has no non-extractable key, so "can't be exported" would be false. */
-export const welcomeKeyTextKey = (session: { seedInMemory: boolean; kind?: 'site' | 'extension' }): UiKey =>
+export const welcomeKeyTextKey = (session: {
+  seedInMemory: boolean;
+  kind?: 'site' | 'extension';
+  scheme?: 'ed25519' | 'sr25519';
+}): UiKey =>
   session.kind === 'extension'
     ? 'chat.keyStep.doneWallet'
-    : session.seedInMemory
-      ? 'chat.keyStep.doneMemory'
-      : 'chat.keyStep.done';
+    : session.scheme === 'sr25519'
+      ? 'chat.keyStep.doneKeyMemory'
+      : session.seedInMemory
+        ? 'chat.keyStep.doneMemory'
+        : 'chat.keyStep.done';
 
 /** Step 1's heading: "Wallet" for a wallet account, "Secret key" otherwise */
 export const keyStepTitleKey = (textKey: UiKey): UiKey =>

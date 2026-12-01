@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { LISTED_MINERS } from '../../lib/flop/direct/miners';
-import type { MinerLoad } from '../../lib/flop/direct/route';
+import type { MinerChoice, MinerLoad } from '../../lib/flop/direct/route';
 import { useLocale, useT } from '../hooks/contexts';
 import type { PaymentRail } from '../payment';
 import { formatPlanck } from '../wallet';
@@ -35,41 +35,50 @@ export function MinerChoices({
   route,
   disabled,
   label: shown = true,
+  onStart,
 }: {
   route: Route;
   disabled?: boolean;
   label?: boolean;
+  /** Each row starts with that miner at once (the miner dialog) instead of being a choice for the next message */
+  onStart?: (c: MinerChoice) => void;
 }) {
   const t = useT();
   const label = useId();
+  const pick = (c: MinerChoice) => (onStart ? onStart(c) : route.choose(c));
+  const radio = (c: MinerChoice) => (onStart ? {} : { role: 'radio' as const, 'aria-checked': route.choice === c });
   return (
     <div className="choice-group" data-el="miners">
       <p className={shown ? 'choice-group__label' : 'sr-only'} id={label}>
         {t('chat.route.label')}
       </p>
-      <div className="choices choices--one" role="radiogroup" aria-labelledby={label}>
+      <div
+        className="choices choices--one"
+        role={onStart ? 'group' : 'radiogroup'}
+        aria-labelledby={label}
+        data-start={onStart ? '' : undefined}
+      >
         <button
           type="button"
-          role="radio"
+          {...radio('auto')}
           className="choice choice--row"
           data-miner="auto"
-          aria-checked={route.choice === 'auto'}
           disabled={disabled}
-          onClick={() => route.choose('auto')}
+          onClick={() => pick('auto')}
         >
           <span className="choice__head">{t('chat.route.auto')}</span>
           <span className="choice__line">{t('chat.route.autoNote')}</span>
+          {onStart ? <span className="choice__go">{t('chat.start.go')}</span> : null}
         </button>
         {LISTED_MINERS.map((m) => (
           <button
             key={m.id}
             type="button"
-            role="radio"
+            {...radio(m.id)}
             className="choice choice--row"
             data-miner={m.id}
-            aria-checked={route.choice === m.id}
             disabled={disabled}
-            onClick={() => route.choose(m.id)}
+            onClick={() => pick(m.id)}
           >
             <span className="choice__head">{t('chat.direct.minerName', { op: m.operator })}</span>
             <span className="choice__line choice__meta">
@@ -82,6 +91,7 @@ export function MinerChoices({
                 {t('chat.direct.authorInvolved')}
               </span>
             ) : null}
+            {onStart ? <span className="choice__go">{t('chat.start.go')}</span> : null}
           </button>
         ))}
       </div>
@@ -112,89 +122,6 @@ export function RouteDisclosure({ picked }: { picked?: string }) {
         </>
       ) : null}
     </p>
-  );
-}
-
-/**
- * In the composer bar (like the model picker of other AI chat apps): the destination as a small button, opening the
- * choices in a panel above it. A pick applies from the next message. Escape or a click outside closes it.
- */
-export function RoutePicker({ route, disabled }: { route: Route; disabled?: boolean }) {
-  const t = useT();
-  const [open, setOpen] = useState(false);
-  const panel = useId();
-  const root = useRef<HTMLDivElement>(null);
-  const button = useRef<HTMLButtonElement>(null);
-  const box = useRef<HTMLDivElement>(null);
-  const picked = LISTED_MINERS.find((m) => m.id === route.choice);
-  const active = LISTED_MINERS.find((m) => m.id === route.activeMinerId);
-  const name = picked ? t('chat.direct.minerName', { op: picked.operator }) : t('chat.route.auto');
-  useEffect(() => {
-    if (!open) return;
-    // Focus goes to the picked row, so the arrow keys and Tab start from there
-    box.current?.querySelector<HTMLElement>('[aria-checked="true"], button:not(:disabled)')?.focus();
-    const onDown = (e: PointerEvent) => {
-      if (root.current && e.target instanceof Node && !root.current.contains(e.target)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      e.stopPropagation();
-      setOpen(false);
-      button.current?.focus();
-    };
-    document.addEventListener('pointerdown', onDown);
-    document.addEventListener('keydown', onKey, true);
-    return () => {
-      document.removeEventListener('pointerdown', onDown);
-      document.removeEventListener('keydown', onKey, true);
-    };
-  }, [open]);
-  return (
-    <div
-      className="route-pick"
-      data-el="route"
-      ref={root}
-      onBlur={(e) => {
-        // Tabbing out of the panel closes it (a click outside is handled above)
-        if (open && e.relatedTarget instanceof Node && !root.current?.contains(e.relatedTarget)) setOpen(false);
-      }}
-    >
-      <button
-        ref={button}
-        type="button"
-        className="route-pick__btn"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-controls={panel}
-        aria-label={`${t('chat.route.label')}: ${name}${picked ? ` (${picked.id})` : ''}`}
-        title={t('chat.route.change')}
-        disabled={disabled}
-        onClick={() => setOpen((o) => !o)}
-      >
-        <span data-el="route-current">{name}</span>
-        {(picked ?? active) ? <span className="route-pick__now">{(picked ?? active)?.id}</span> : null}
-        <svg className="route-pick__chev" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
-          <path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-        </svg>
-      </button>
-      {open ? (
-        <div id={panel} ref={box} className="route-pick__panel" role="dialog" aria-label={t('chat.route.label')}>
-          <p className="route-pick__title">{t('chat.route.label')}</p>
-          <MinerChoices
-            route={{
-              ...route,
-              choose: (c) => {
-                route.choose(c);
-                setOpen(false);
-                button.current?.focus();
-              },
-            }}
-            disabled={disabled}
-            label={false}
-          />
-        </div>
-      ) : null}
-    </div>
   );
 }
 

@@ -208,6 +208,12 @@ const s = (k: UiKey) => t(locale, k);
     <p class="login__promise">{s('acct.promiseLogin')}</p>
   </form>
 
+  <div data-step="key-kind" hidden>
+    <p>{s('acct.keyKindLead')}</p>
+    <ul class="login__rows" data-el="key-kind-rows"></ul>
+    <p class="hint">{s('acct.keyKindHint')}</p>
+  </div>
+
   <div data-step="save" hidden>
     <p>{s('acct.saveLead')}</p>
     <code class="login__key" data-el="new-key"></code>
@@ -274,6 +280,9 @@ const s = (k: UiKey) => t(locale, k);
 
   <div data-step="passkey-offer" hidden>
     <p>{s('acct.passkeyLead')}</p>
+    <p data-el="passkey-memory-note" hidden>
+      {s('acct.passkeyMemoryNote')}
+    </p>
     <p class="hint">{s('acct.passkeyNote')}</p>
     <p class="error" data-el="passkey-error" role="alert"></p>
     <div class="row">

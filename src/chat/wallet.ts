@@ -18,10 +18,50 @@ export const WALLET_MIN_BALANCE = 3n * 10n ** 17n;
 /** Output tokens per message. The miner's context is 8192 tokens (miners.ts); the rest is the input limit. */
 export const DIRECT_MAX_TOKENS = 1024;
 /**
- * Close the channel after this long without a message: its seat on the miner is held until it settles, and the next
- * message opens a new channel without waiting (pool.ts), so a short idle time frees seats without slowing anyone down.
+ * Settle after this long without a message: the miner's seat is held until the channel settles, and the next message
+ * opens a new channel without waiting (pool.ts), so a short idle time frees seats without slowing anyone down.
+ * IDLE_ASK_MS in, the page asks whether to settle now (only while it is visible; a hidden tab just settles at
+ * IDLE_CLOSE_MS). A tab closed before the settlement cannot settle, and the miner is not paid.
  */
-export const IDLE_CLOSE_MS = 3 * 60_000;
+export const IDLE_ASK_MS = 60_000;
+export const IDLE_CLOSE_MS = 2 * 60_000;
+
+/**
+ * The steps of opening a channel, in order (force.ts DirectStep), then 'test': when the user starts from the miner
+ * dialog, one short test message goes on the new channel, so no channel is ever left without an answer (a channel
+ * with none can only end by the timeout refund, which records the miner as not delivering).
+ */
+export const OPEN_STEPS = ['verify', 'deposit', 'ack', 'connect', 'test'] as const;
+export type OpenStep = (typeof OPEN_STEPS)[number];
+export const isOpenStep = (s: string): s is OpenStep => s !== 'test' && (OPEN_STEPS as readonly string[]).includes(s);
+
+/** The test message sent right after a deposit (never shown in the chat), and its output tokens. */
+export const PROBE_MESSAGES = [{ role: 'user' as const, content: 'Reply with the single word OK.' }];
+export const PROBE_MAX_TOKENS = 1;
+
+/** The i18n key shown above the input while a turn waits on something other than text (force.ts DirectStep). */
+export const TURN_STEP_NOTE: Readonly<Record<string, string>> = {
+  answer: 'chat.direct.stepAnswer',
+  check: 'chat.direct.stepCheck',
+  record: 'chat.direct.stepRecord',
+};
+
+/** The deposit with a miner, for the floating button (DepositFab) and the opening overlay (DepositOverlay). */
+export interface DepositView {
+  /** opening: the deposit is being made; open: answers can be sent; idle: asking whether to settle; settling */
+  phase: 'opening' | 'open' | 'idle' | 'settling';
+  minerId?: string;
+  /** The deposit (planck): the open channel's, or the one settling */
+  planck: bigint;
+  /** While opening: the step, when it began, when the open began, and whether a wallet window asks for a signature */
+  opening?: { step: OpenStep; stepAt: number; since: number; walletSigns: boolean };
+  /** While idle: when the settlement starts by itself */
+  idleUntil?: number;
+  /** Settle now (the deposit goes to the miner; the next message deposits again) */
+  settle(): void;
+  /** Keep the chat open (resets the idle time) */
+  keep(): void;
+}
 
 /** State of the settlement shown in the bar. */
 export type Settlement =

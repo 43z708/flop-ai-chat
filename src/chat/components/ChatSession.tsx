@@ -11,6 +11,9 @@ import { startSource } from '../rails';
 import { AssistantMessage, UserMessage } from './Messages';
 import { BudgetBar } from './BudgetBar';
 import { Composer } from './Composer';
+import { DepositFab } from './DepositFab';
+import { DepositOverlay } from './DepositOverlay';
+import { MinerDialog } from './MinerDialog';
 import { HistorySidebar } from './HistorySidebar';
 import { PaymentPicker } from './PaymentPicker';
 import { ResumeBar } from './ResumeBar';
@@ -38,6 +41,8 @@ export function ChatSession({ session, locale }: { session: Session; locale: str
   const rail = rails[source];
   const { state, budget } = rail;
   const chat = useChat(session, locale, rail);
+  const deposit = source === 'wallet' ? rail.deposit : undefined;
+  const opening = deposit?.phase === 'opening' ? deposit.opening : undefined;
   const { ready, messages, running } = chat;
   // The setup steps open with the payment choice on every width (the bar also names the method and can change it)
   const setupPicker = (
@@ -86,7 +91,7 @@ export function ChatSession({ session, locale }: { session: Session; locale: str
             threads={chat.threads}
             currentId={chat.current?.id}
             running={running}
-            persistent={session.persistent}
+            persistent={session.savesData}
             wallet={session.kind === 'extension'}
             locale={locale}
             onNew={chat.newChat}
@@ -110,6 +115,10 @@ export function ChatSession({ session, locale }: { session: Session; locale: str
             ) : null}
             <ThreadPrimitive.Root className="chat__thread-root">
               <Toaster closeLabel={t('chat.toast.close')} />
+              {source === 'wallet' && state.status === 'ready' && rail.route?.asking && !opening ? (
+                <MinerDialog route={rail.route} />
+              ) : null}
+              {opening ? <DepositOverlay opening={opening} planck={deposit?.planck ?? 0n} locale={locale} /> : null}
               <ThreadPrimitive.Viewport className="chat__viewport" autoScroll={messages.length > 0}>
                 <AuiIf condition={isEmpty}>{welcome}</AuiIf>
                 <ThreadPrimitive.Messages>{renderMessage}</ThreadPrimitive.Messages>
@@ -130,6 +139,11 @@ export function ChatSession({ session, locale }: { session: Session; locale: str
                   state={state}
                   hasMessages={messages.length > 0}
                   notice={chat.notice}
+                  {...(deposit
+                    ? {
+                        fab: <DepositFab deposit={deposit} locale={locale} />,
+                      }
+                    : {})}
                   cooldownLeft={chat.cooldownLeft}
                   rateMax={budget?.rate?.max}
                   modelDownAt={chat.modelDownAt}

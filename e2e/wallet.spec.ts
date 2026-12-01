@@ -35,19 +35,9 @@ test('paying a miner directly (the default on a first visit): the setup opens wi
   expect(state.faucetCalls).toHaveLength(1);
 
   const direct = page.locator('[data-step="direct"]');
-  await expect(direct.getByRole('radio', { name: /^Automatic/ })).toHaveAttribute('aria-checked', 'true');
-  const card = direct.getByRole('radio', { name: /Omakase’s miner/ });
-  await expect(card).toHaveAttribute('aria-checked', 'false');
-  // No model is pinned on the card: it appears only once the miner's signed proof (/session/info-proof) is read, which
-  // this mocked network never answers
-  await expect(card).not.toContainText('qwen/');
-  await expect(card.locator('code')).toHaveCount(0);
-  // A pick is kept for the next channel
-  await card.click();
-  await expect(card).toHaveAttribute('aria-checked', 'true');
-  await expect(card.locator('[data-el="author-involved"]')).toHaveText(
-    'The author of this site is involved in running this miner.',
-  );
+  // The miners are chosen in a dialog once connected, not in this step
+  await expect(direct).toContainText('Once connected, you choose which miner to start with.');
+  await expect(direct.getByRole('radio')).toHaveCount(0);
 
   // The connection fails: say so, keep the step, and let the user try again (no channel, no signature)
   await expect(direct).toHaveAttribute('data-status', 'error', { timeout: 45_000 });

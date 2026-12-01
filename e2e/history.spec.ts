@@ -18,7 +18,6 @@ test('a chat opened from the history can be continued, and when the payment meth
   const ask = page.getByRole('button', { name: 'Ask' });
   // Tools off: one request per message, so two messages stay within the limit of 2 per minute (no wait)
   const chip = page.locator('[data-el="tools-chip"]');
-  await chip.click();
   await expect(chip).toHaveAttribute('aria-pressed', 'false');
   await input.fill('first');
   await ask.click();
