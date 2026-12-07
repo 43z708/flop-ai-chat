@@ -31,8 +31,8 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "@ai-sdk/openai-compatible": "3.0.93",
-    "@assistant-ui/react": "0.15.37",
+    "@ai-sdk/openai-compatible": "3.0.99",
+    "@assistant-ui/react": "0.15.38",
     "@assistant-ui/react-markdown": "0.14.26",
     "@astrojs/react": "7.1.9",
     "@flop-labs/sdk": "0.13.1",
@@ -43,13 +43,13 @@
     "@polkadot/api": "17.0.2",
     "@scure/base": "2.4.0",
     "@scure/sr25519": "0.2.0",
-    "ai": "7.0.177",
-    "astro": "7.4.13",
+    "ai": "7.0.189",
+    "astro": "7.4.14",
     "buffer": "6.0.3",
     "mathjs": "15.2.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "tokenx": "2.2.1",
+    "tokenx": "2.2.2",
     "zod": "4.6.7"
   },
   "devDependencies": {
